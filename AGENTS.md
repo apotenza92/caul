@@ -1,6 +1,6 @@
 # Agent Instructions
 
-Always use Australian English spelling and punctuation. Never use em dashes.
+Use Australian English in the app and its documentation.
 
 ## Product Priorities
 
@@ -17,7 +17,6 @@ Caul is a calm, private desktop assistant for live calls and screen work. Priori
 
 - Read `docs/README.md` before making architectural changes.
 - Keep durable instructions in this file. Use GitHub issues and pull requests for changing work state. Do not commit temporary plans, handoffs, worklogs or generated artefacts.
-- Do not claim features exist before they are implemented.
 - Keep the main `README.md` description and the `docs/index.html` download-page subtitle in sync.
 - Keep sensitive behaviour inspectable, especially capture, screen-adjacent context, local storage and provider calls.
 - Do not add a plugin architecture until the macOS audio workflow is proven.
