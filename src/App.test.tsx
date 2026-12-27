@@ -3367,31 +3367,31 @@ describe('App', () => {
     expect(promptTemplateDialog.getByRole('button', { name: 'Untitled' })).toHaveAttribute('aria-pressed', 'true');
     expect(promptTemplateDialog.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument();
     expect(promptTemplateDialog.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
-    await user.type(screen.getByLabelText('Name'), 'Risk summary');
-    await user.type(screen.getByLabelText('Prompt'), 'Summarise risks from this transcript.');
+    await user.type(screen.getByLabelText('Name'), 'Risk log');
+    await user.type(screen.getByLabelText('Prompt'), 'Rate risk.');
 
     expect(bridge.promptTemplateState.templates).toEqual(expect.arrayContaining([
       expect.objectContaining({
         attachments: [],
-        name: 'Risk summary',
-        prompt: 'Summarise risks from this transcript.'
+        name: 'Risk log',
+        prompt: 'Rate risk.'
       })
     ]));
 
     await user.clear(screen.getByLabelText('Name'));
-    await user.type(screen.getByLabelText('Name'), 'Risk and actions');
+    await user.type(screen.getByLabelText('Name'), 'Risk plan');
     expect(bridge.promptTemplateState.templates).toEqual(expect.arrayContaining([
-      expect.objectContaining({ name: 'Risk and actions' })
+      expect.objectContaining({ name: 'Risk plan' })
     ]));
 
-    await user.click(screen.getByRole('button', { name: 'Delete Risk and actions' }));
+    await user.click(screen.getByRole('button', { name: 'Delete Risk plan' }));
     expect(bridge.promptTemplateState.templates).toEqual(expect.arrayContaining([
-      expect.objectContaining({ name: 'Risk and actions' })
+      expect.objectContaining({ name: 'Risk plan' })
     ]));
 
     await user.click(screen.getByRole('button', { name: 'Confirm delete' }));
     expect(bridge.promptTemplateState.templates).not.toEqual(expect.arrayContaining([
-      expect.objectContaining({ name: 'Risk and actions' })
+      expect.objectContaining({ name: 'Risk plan' })
     ]));
   });
 
@@ -3506,13 +3506,13 @@ describe('App', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Manage prompt templates' }));
     await user.click(screen.getByRole('button', { name: 'New template' }));
-    await user.type(screen.getByLabelText('Name'), 'Image context');
-    await user.type(screen.getByLabelText('Prompt'), 'Use the attached image as context.');
+    await user.type(screen.getByLabelText('Name'), 'My map');
+    await user.type(screen.getByLabelText('Prompt'), 'Use map.');
     await user.click(screen.getByRole('button', { name: 'Add files' }));
 
     expect(await screen.findByText('Diagram.png')).toBeInTheDocument();
 
-    const savedTemplate = bridge.promptTemplateState.templates.find((template) => template.name === 'Image context');
+    const savedTemplate = bridge.promptTemplateState.templates.find((template) => template.name === 'My map');
     expect(savedTemplate?.attachments).toEqual([attachment]);
 
     await user.click(screen.getByRole('button', { name: 'Close prompt templates' }));
@@ -3522,9 +3522,9 @@ describe('App', () => {
     await user.click(templateTrigger);
     await waitFor(() => expect(templateTrigger).toHaveAttribute('aria-expanded', 'true'));
     const templatePicker = await screen.findByLabelText('Prompt templates');
-    await user.click(within(templatePicker).getByText('Image context'));
+    await user.click(within(templatePicker).getByText('My map'));
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: 'Prompt template' })).toHaveTextContent('Image context');
+      expect(screen.getByRole('button', { name: 'Prompt template' })).toHaveTextContent('My map');
     });
     await user.click(await screen.findByRole('button', { name: 'Start Listening' }));
 
