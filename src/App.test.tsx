@@ -3014,6 +3014,41 @@ describe('App', () => {
     expect(output).toContain(`[${expectedTime}]: Started two seconds in.`);
   });
 
+  it('keeps timestamp formatter construction bounded as a transcript grows', async () => {
+    const user = userEvent.setup();
+    const bridge = installTestBridge();
+    render(<App />);
+    await user.click(await screen.findByRole('button', { name: 'Start Listening' }));
+
+    const original = Intl.DateTimeFormat;
+    let count = 0;
+    Intl.DateTimeFormat = new Proxy(original, {
+      construct(target, args) {
+        if (args[1]?.second === '2-digit') count += 1;
+        return Reflect.construct(target, args);
+      }
+    });
+    try {
+      const append = (id: number) => {
+        count = 0;
+        act(() => {
+          bridge.emit({ type: 'completed', startMs: id * 2_000, utteranceId: id, text: `Sentence ${id}.` });
+        });
+        return count;
+      };
+      for (let i = 1; i < 4; i += 1) append(i);
+      const first = append(4);
+      for (let i = 5; i < 16; i += 1) append(i);
+      const last = append(16);
+      const output = screen.getByLabelText('Transcription output').textContent ?? '';
+      expect(output).toContain('Sentence 1.');
+      expect(output).toContain('Sentence 16.');
+      expect(last).toBeLessThanOrEqual(first);
+    } finally {
+      Intl.DateTimeFormat = original;
+    }
+  });
+
   it('orders completed transcript chunks by recorded start time', async () => {
     const user = userEvent.setup();
     const bridge = installTestBridge();
