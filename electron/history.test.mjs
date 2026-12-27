@@ -109,6 +109,62 @@ describe('history service', () => {
     }
   });
 
+  it('preserves earlier journals after restarting and groups new sessions together', () => {
+    const old = createTestService();
+    const fresh = createTestService();
+    const startedAt = '2026-06-06T05:00:00.000Z';
+
+    try {
+      const first = old.service.saveSession({ sessionId: 'first', startedAt, transcript: 'earlier call' });
+      const original = readFileSync(first.filePath);
+      const folder = join(old.documents, 'Caul');
+      const secondPath = join(folder, '2026-06', '2026-06-06-2.html');
+      writeFileSync(secondPath, 'another journal');
+      fresh.service.setFolder(folder);
+
+      const next = fresh.service.saveSession({ sessionId: 'next', startedAt, transcript: 'new call' });
+      const last = fresh.service.saveSession({ sessionId: 'last', startedAt, transcript: 'last call' });
+      expect(next.ok).toBe(true);
+      expect(basename(next.filePath)).toBe('2026-06-06-3.html');
+      expect(last.filePath).toBe(next.filePath);
+      expect(readFileSync(first.filePath)).toEqual(original);
+      expect(readFileSync(secondPath, 'utf8')).toBe('another journal');
+      const content = readFileSync(last.filePath, 'utf8');
+      expect(content).toContain('new call');
+      expect(content).toContain('last call');
+    } finally {
+      fresh.cleanup();
+      old.cleanup();
+    }
+  });
+
+  it('preserves a journal created by another writer during the first save', () => {
+    let race = true;
+    const test = createTestService({
+      fs: {
+        ...nodeFs,
+        writeFileSync(file, ...args) {
+          if (race) {
+            race = false;
+            writeFileSync(file, 'other writer');
+          }
+          writeFileSync(file, ...args);
+        }
+      }
+    });
+
+    try {
+      const result = test.service.saveSession({
+        sessionId: 'new', startedAt: '2026-06-06T05:00:00.000Z', transcript: 'new call'
+      });
+      expect(result.ok).toBe(true);
+      expect(readFileSync(join(test.documents, 'Caul', '2026-06', '2026-06-06.html'), 'utf8')).toBe('other writer');
+      expect(readFileSync(result.filePath, 'utf8')).toContain('new call');
+    } finally {
+      test.cleanup();
+    }
+  });
+
   it('groups daily history by hour so meetings are easier to identify', () => {
     const test = createTestService();
 
@@ -385,6 +441,13 @@ describe('history service', () => {
       const files = readdirSync(newFolder, { recursive: true }).filter((file) => String(file).endsWith('.html')).sort();
       expect(files).toHaveLength(2);
       expect(files.some((file) => /-2\.html$/.test(String(file)))).toBe(true);
+
+      const next = test.service.saveSession({
+        sessionId: 'transcript-2', startedAt: '2026-06-06T05:00:00.000Z', transcript: 'after moving'
+      });
+      expect(basename(next.filePath)).toBe('2026-06-06-2.html');
+      expect(readFileSync(next.filePath, 'utf8')).toContain('from old folder');
+      expect(readFileSync(join(collisionFolder, basename(saved.filePath)), 'utf8')).toBe('collision');
     } finally {
       test.cleanup();
     }

@@ -16,7 +16,7 @@ function createHistoryService({
   fs = fsSync,
   pathModule = path
 }) {
-  const sessionFiles = new Map();
+  const dayFiles = new Map();
   const sessions = new Map();
   const convertedFolders = new Set();
   const migratedDefaultFolders = new Set();
@@ -106,7 +106,11 @@ function createHistoryService({
       const moveResult = moveExistingHistoryFiles(previous.folder, nextFolder);
       const profileMoveResult = moveProfileFiles(previous.folder, nextFolder);
       message = moveResult.message ?? profileMoveResult.message ?? message;
-      remapSessionFiles(previous.folder, nextFolder, moveResult.moved);
+      for (const [day, file] of dayFiles) {
+        const destination = moveResult.moved.get(file);
+        if (destination) dayFiles.set(day, destination);
+        else dayFiles.delete(day);
+      }
     }
 
     writeState({
@@ -141,31 +145,37 @@ function createHistoryService({
 
     try {
       fs.mkdirSync(status.folder, { recursive: true });
-      const filePath = getSessionFilePath(next, status.folder);
-      fs.mkdirSync(pathModule.dirname(filePath), { recursive: true });
-      fs.writeFileSync(filePath, formatHistoryDay(filePath, sessions), 'utf8');
+      const filePath = writeHistoryDay(next.startedAt, status.folder);
       return { ok: true, filePath };
     } catch (error) {
       return { ok: false, message: getErrorMessage(error) };
     }
   }
 
-  function getSessionFilePath(session, folder) {
-    const existing = sessionFiles.get(session.sessionId);
-
-    if (existing) {
-      return existing;
+  function writeHistoryDay(startedAt, folder) {
+    const day = getHistoryFileBaseName(startedAt);
+    const current = dayFiles.get(day);
+    if (current) {
+      fs.mkdirSync(pathModule.dirname(current), { recursive: true });
+      fs.writeFileSync(current, formatHistoryDay(current, sessions), 'utf8');
+      return current;
     }
 
-    const relativePath = getHistoryRelativePath(session.startedAt);
-    const expectedFilePath = pathModule.join(folder, relativePath);
-    const dayFolder = pathModule.dirname(expectedFilePath);
-    fs.mkdirSync(dayFolder, { recursive: true });
-    const filePath = fs.existsSync(expectedFilePath)
-      ? expectedFilePath
-      : getAvailableFilePath(dayFolder, pathModule.basename(relativePath));
-    sessionFiles.set(session.sessionId, filePath);
-    return filePath;
+    // This process only knows its own sessions. Never replace an earlier journal.
+    const first = pathModule.join(folder, getHistoryRelativePath(startedAt));
+    const directory = pathModule.dirname(first);
+    fs.mkdirSync(directory, { recursive: true });
+    const html = formatHistoryDay(first, sessions);
+    for (let n = 1; ; n += 1) {
+      const file = n === 1 ? first : pathModule.join(directory, `${day}-${n}.html`);
+      try {
+        fs.writeFileSync(file, html, { encoding: 'utf8', flag: 'wx' });
+        dayFiles.set(day, file);
+        return file;
+      } catch (error) {
+        if (error.code !== 'EEXIST') throw error;
+      }
+    }
   }
 
   function moveExistingHistoryFiles(fromFolder, toFolder) {
@@ -235,20 +245,6 @@ function createHistoryService({
     }
 
     return {};
-  }
-
-  function remapSessionFiles(fromFolder, toFolder, moved) {
-    for (const [sessionId, filePath] of sessionFiles) {
-      const movedPath = moved.get(filePath);
-      if (movedPath) {
-        sessionFiles.set(sessionId, movedPath);
-        continue;
-      }
-
-      if (filePath.startsWith(`${fromFolder}${pathModule.sep}`)) {
-        sessionFiles.set(sessionId, pathModule.join(toFolder, pathModule.relative(fromFolder, filePath)));
-      }
-    }
   }
 
   function removeEmptyFolders(folder) {
