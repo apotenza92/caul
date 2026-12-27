@@ -582,6 +582,61 @@ describe('local LLM service', () => {
     }
   });
 
+  it('waits for a cancelled file open to close before retrying the model download', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'caul-local-llm-test-'));
+    const hanging = createHangingDownloadServer('/model.gguf');
+    const fs = require('node:fs');
+    const pending = Promise.withResolvers();
+    const events = [];
+
+    try {
+      const port = await listen(hanging.server);
+      const service = createLocalLlmService({
+        app: { getPath: () => root },
+        catalogue: createTestCatalogue({ modelUrl: `http://127.0.0.1:${port}/model.gguf` }),
+        httpsModule: http,
+        fs: {
+          ...fs,
+          createWriteStream(path) {
+            if (events.length) {
+              events.push('retry');
+              return fs.createWriteStream(path);
+            }
+            events.push('first');
+            const stream = fs.createWriteStream(path, {
+              fs: { ...fs, open: (...args) => pending.resolve(() => fs.open(...args)) }
+            });
+            stream.once('close', () => events.push('closed'));
+            return stream;
+          }
+        }
+      });
+      const serverPath = join(root, 'local-llm', 'runtimes', 'llama.cpp', 'bin', process.platform === 'win32' ? 'llama-server.exe' : 'llama-server');
+      mkdirSync(dirname(serverPath), { recursive: true });
+      writeFileSync(serverPath, 'fake server');
+
+      const first = service.download();
+      await hanging.requestStarted;
+      const open = await pending.promise;
+      hanging.server.removeAllListeners('request');
+      hanging.server.on('request', (_request, response) => response.end('complete model'));
+      service.cancelDownload();
+      const retry = service.download();
+      const cancelled = expect(first).rejects.toThrow('Local AI download cancelled.');
+      open();
+      await cancelled;
+      const result = await retry;
+      expect(events).toEqual(['first', 'closed', 'retry']);
+      expect(result.status).toBe('ready');
+      const modelPath = service.getModelPath(service.getRecommendedModel());
+      expect(readFileSync(modelPath, 'utf8')).toBe('complete model');
+      expect(existsSync(`${modelPath}.download`)).toBe(false);
+    } finally {
+      await hanging.close();
+      rmSync(root, { force: true, recursive: true });
+    }
+  });
+
   it('reports local AI download progress as one forward-moving sequence', async () => {
     const root = mkdtempSync(join(tmpdir(), 'caul-local-llm-test-'));
     const server = createDownloadServer();

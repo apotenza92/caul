@@ -20,6 +20,7 @@ function createLocalLlmService({
   emitStatus = () => undefined
 }) {
   let activeDownload = null;
+  let pendingFileCleanup = null;
   let serverProcess = null;
   let serverPort = null;
   let serverModelPath = null;
@@ -151,6 +152,10 @@ function createLocalLlmService({
   }
 
   async function download(modelId = null) {
+    // A cancelled transfer can still have an asynchronous open against the retry's path.
+    while (pendingFileCleanup) {
+      await pendingFileCleanup;
+    }
     if (activeDownload) {
       return status(activeDownload.modelId);
     }
@@ -171,6 +176,7 @@ function createLocalLlmService({
     }
 
     const downloadState = {
+      finished: Promise.withResolvers(),
       cancelled: false,
       cleanupPaths: [],
       command: null,
@@ -210,6 +216,8 @@ function createLocalLlmService({
     } finally {
       cleanupCancelledDownload(downloadState);
       activeDownload = null;
+      pendingFileCleanup = null;
+      downloadState.finished.resolve();
       emitStatus(status(model.id));
     }
 
@@ -220,6 +228,7 @@ function createLocalLlmService({
     const cancelledModelId = activeDownload?.modelId ?? null;
     if (activeDownload) {
       activeDownload.cancelled = true;
+      pendingFileCleanup = activeDownload.finished?.promise ?? null;
     }
     if (activeDownload?.file) {
       activeDownload.file.destroy();
@@ -666,9 +675,14 @@ function createLocalLlmService({
 
   function downloadFile(url, destinationPath, downloadState, progressBase) {
     return new Promise((resolve, reject) => {
+      if (downloadState.cancelled) {
+        reject(new Error(DOWNLOAD_CANCELLED_MESSAGE));
+        return;
+      }
       fs.rmSync(destinationPath, { force: true });
       fs.mkdirSync(pathModule.dirname(destinationPath), { recursive: true });
       const file = fs.createWriteStream(destinationPath);
+      const closed = new Promise((done) => file.once('close', done));
       downloadState.file = file;
       let delegated = false;
       let settled = false;
@@ -684,8 +698,11 @@ function createLocalLlmService({
         }
         settled = true;
         clearActiveFile();
-        fs.rmSync(destinationPath, { force: true });
-        reject(downloadState.cancelled ? new Error(DOWNLOAD_CANCELLED_MESSAGE) : error);
+        file.destroy();
+        closed.then(() => {
+          fs.rmSync(destinationPath, { force: true });
+          reject(downloadState.cancelled ? new Error(DOWNLOAD_CANCELLED_MESSAGE) : error);
+        }).catch(reject);
       };
       const resolveOnce = () => {
         if (settled || delegated) {
@@ -699,19 +716,23 @@ function createLocalLlmService({
       file.once('error', rejectOnce);
 
       const request = httpsModule.get(url, { agent: false }, (response) => {
+        if (downloadState.cancelled) {
+          response.destroy();
+          rejectOnce(new Error(DOWNLOAD_CANCELLED_MESSAGE));
+          return;
+        }
         if (response.statusCode >= 300 && response.statusCode < 400 && response.headers.location) {
           delegated = true;
           file.destroy();
           clearActiveFile();
-          fs.rmSync(destinationPath, { force: true });
-          downloadFile(new URL(response.headers.location, url).toString(), destinationPath, downloadState, progressBase)
+          response.resume();
+          closed.then(() => downloadFile(new URL(response.headers.location, url).toString(), destinationPath, downloadState, progressBase))
             .then(resolve, reject);
           return;
         }
 
         if (response.statusCode !== 200) {
           rejectOnce(new Error(`Download failed with HTTP ${response.statusCode}.`));
-          file.destroy();
           return;
         }
 
@@ -743,7 +764,7 @@ function createLocalLlmService({
         file.once('finish', () => {
           emitStatus(status(downloadState.modelId));
           file.close((error) => {
-            if (error) {
+            if (error || downloadState.cancelled) {
               rejectOnce(error);
             } else {
               resolveOnce();
@@ -753,9 +774,11 @@ function createLocalLlmService({
       });
 
       downloadState.request = request;
-      request.once('error', (error) => {
-        rejectOnce(error);
-        file.destroy();
+      request.once('error', rejectOnce);
+      file.once('close', () => {
+        if (downloadState.cancelled) {
+          rejectOnce(new Error(DOWNLOAD_CANCELLED_MESSAGE));
+        }
       });
     });
   }
