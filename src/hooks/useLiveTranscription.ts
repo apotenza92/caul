@@ -685,8 +685,9 @@ export function useLiveTranscription() {
   function renderTranscriptBody(kind: 'confirmed' | 'draft' = 'confirmed') {
     const snapshot = provisionalTranscriptRef.current.snapshot();
     const lines = kind === 'confirmed' ? snapshot.confirmed : snapshot.drafts;
+    let timeFormat: Intl.DateTimeFormat | undefined;
     const body = lines
-      .map((line) => renderTranscriptLine(line, sourceLabelsStartOrderRef.current))
+      .map((line) => renderTranscriptLine(line, sourceLabelsStartOrderRef.current, timeFormat ??= createUserTimeFormat()))
       .join('\n')
       .trim();
 
@@ -1114,12 +1115,17 @@ function getTranscriptHeader(startedAt: Date | null) {
   return `Transcript started: ${timestamp}`;
 }
 
-function renderTranscriptLine(line: ProvisionalTranscriptLine, sourceLabelsStartOrder: number | null) {
+function renderTranscriptLine(
+  line: ProvisionalTranscriptLine,
+  sourceLabelsStartOrder: number | null,
+  timeFormat: Intl.DateTimeFormat
+) {
   return formatTranscriptLine(
     line.text,
     line.source,
     shouldShowTranscriptSourceLabel(line, sourceLabelsStartOrder),
-    new Date(line.displayAtMs)
+    new Date(line.displayAtMs),
+    timeFormat
   );
 }
 
@@ -1127,12 +1133,13 @@ function formatTranscriptLine(
   transcript: string,
   source: CaptureSource | undefined,
   showSourceLabel: boolean,
-  recordedAt: Date
+  recordedAt: Date,
+  timeFormat: Intl.DateTimeFormat
 ) {
   const label = getTranscriptSourceLabel(source, showSourceLabel);
   const sourcePrefix = label ? ` [${label}]` : '';
 
-  return `[${formatUserTime(recordedAt)}]${sourcePrefix}: ${transcript}`;
+  return `[${timeFormat.format(recordedAt)}]${sourcePrefix}: ${transcript}`;
 }
 
 function shouldShowTranscriptSourceLabel(line: ProvisionalTranscriptLine, sourceLabelsStartOrder: number | null) {
@@ -1146,12 +1153,12 @@ function formatUserDateTime(date: Date) {
   }).format(date);
 }
 
-function formatUserTime(date: Date) {
+function createUserTimeFormat() {
   return new Intl.DateTimeFormat(undefined, {
     hour: '2-digit',
     minute: '2-digit',
     second: '2-digit'
-  }).format(date);
+  });
 }
 
 function labelTranscriptBySource(
