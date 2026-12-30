@@ -7,12 +7,13 @@ import { initialCaptureStatus, type CaptureRunState } from './foundation/capture
 import type { AiProvider, HistorySessionUpdate, HistoryStatus, LocalLlmStatus, LocalTranscriptionModelId, ModelCatalogueRefreshStatus, OnboardingStatus, ParakeetStatus, PermissionItem, PiStatus, PortablePreferences, PrivateOverlayState, PromptTemplate, PromptTemplateAttachment, PromptTemplateState, TranscriptionBridgeEvent, UpdateFrequency, UpdateStatus } from './foundation/desktopBridge';
 import type { RuntimeContext } from './foundation/runtime';
 
-function currentLongDatePattern() {
-  const formattedDate = new Intl.DateTimeFormat('en-US', {
-    dateStyle: 'medium'
-  }).format(new Date());
-
-  return new RegExp(formattedDate.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+function setSectionTime() {
+  const now = new Date(2026, 6, 16, 14, 35, 47);
+  vi.setSystemTime(now);
+  return new Intl.DateTimeFormat(undefined, {
+    dateStyle: 'medium',
+    timeStyle: 'medium'
+  }).format(now).replace(/\s+/g, ' ');
 }
 
 function getTranscriptDraftTail() {
@@ -2966,13 +2967,16 @@ describe('App', () => {
       .toBeInTheDocument();
   });
 
-  it('keeps transcript timestamps readable for default speaker chunks', async () => {
+  it('timestamps default speaker chunks at display time, independent of their audio offset', async () => {
+    vi.setSystemTime(new Date(2026, 6, 16, 14, 35, 0));
     const user = userEvent.setup();
     const bridge = installTestBridge();
 
     render(<App />);
 
     await user.click(await screen.findByRole('button', { name: 'Start Listening' }));
+    const emittedAt = new Date(2026, 6, 16, 14, 35, 47);
+    vi.setSystemTime(emittedAt);
 
     act(() => {
       bridge.emit({
@@ -2981,26 +2985,10 @@ describe('App', () => {
         utteranceId: 1,
         text: 'Hello, hello, hello.'
       });
-    });
-
-    const output = screen.getByLabelText('Transcription output').textContent ?? '';
-    expect(output).toMatch(/\[\d{2}:\d{2}:\d{2}(?:\s?[AP]M)?\]: Hello, hello, hello\./);
-  });
-
-  it('timestamps transcript chunks from their display time', async () => {
-    const user = userEvent.setup();
-    const bridge = installTestBridge();
-
-    render(<App />);
-
-    await user.click(await screen.findByRole('button', { name: 'Start Listening' }));
-    const emittedAt = new Date();
-
-    act(() => {
       bridge.emit({
         type: 'completed',
         startMs: 2_000,
-        utteranceId: 1,
+        utteranceId: 2,
         text: 'Started two seconds in.'
       });
     });
@@ -3011,6 +2999,7 @@ describe('App', () => {
       second: '2-digit'
     }).format(emittedAt);
     const output = screen.getByLabelText('Transcription output').textContent ?? '';
+    expect(output).toContain(`[${expectedTime}]: Hello, hello, hello.`);
     expect(output).toContain(`[${expectedTime}]: Started two seconds in.`);
   });
 
@@ -3915,6 +3904,7 @@ describe('App', () => {
   });
 
   it('shows the transcript started line only in the transcript section title', async () => {
+    const sectionTime = setSectionTime();
     const user = userEvent.setup();
     const bridge = installTestBridge();
 
@@ -3934,7 +3924,7 @@ describe('App', () => {
     await user.click(screen.getByRole('button', { name: 'Stop Listening' }));
 
     expect(screen.queryByText(/^Transcript started:/)).not.toBeInTheDocument();
-    expect(screen.getByText(currentLongDatePattern())).toBeInTheDocument();
+    expect(screen.getByText(sectionTime)).toBeInTheDocument();
     expect(screen.getByLabelText('Transcription output')).toHaveTextContent('Keep this line in the section body.');
     expect(container.querySelector('#transcript-output .transcript-section-header')).toHaveClass('sticky');
     expect(container.querySelector('#transcript-output .transcript-section-header')).toHaveClass('border-y');
@@ -4831,6 +4821,7 @@ describe('App', () => {
   });
 
   it('renders AI response markdown formatting', async () => {
+    const sectionTime = setSectionTime();
     const user = userEvent.setup();
     const bridge = installTestBridge({
       requestLlm: async () => ({
@@ -4854,7 +4845,7 @@ describe('App', () => {
     await user.click(screen.getByRole('button', { name: 'Stop Listening' }));
 
     expect(await screen.findByRole('heading', { name: 'Refund policy' })).toBeInTheDocument();
-    expect(screen.getByLabelText('AI response')).toHaveTextContent(currentLongDatePattern());
+    expect(screen.getByLabelText('AI response')).toHaveTextContent(sectionTime);
     expect(screen.getByRole('button', { name: 'Copy this AI response' })).toBeEnabled();
     expect(screen.getByRole('button', { name: 'Download this AI response' })).toBeEnabled();
     expect(screen.getByText('Annual plans').tagName.toLowerCase()).toBe('strong');
@@ -4863,6 +4854,7 @@ describe('App', () => {
   });
 
   it('does not show noisy loading text while waiting for the first cloud LLM token', async () => {
+    const sectionTime = setSectionTime();
     const user = userEvent.setup();
     const bridge = installTestBridge({
       portablePreferences: {
@@ -4885,7 +4877,7 @@ describe('App', () => {
 
     await user.click(screen.getByRole('button', { name: 'Stop Listening' }));
 
-    expect(screen.getByLabelText('AI response')).toHaveTextContent(currentLongDatePattern());
+    expect(screen.getByLabelText('AI response')).toHaveTextContent(sectionTime);
     expect(screen.queryByText('Waiting for response...')).not.toBeInTheDocument();
     expect(screen.queryByText('Thinking...')).not.toBeInTheDocument();
   });
