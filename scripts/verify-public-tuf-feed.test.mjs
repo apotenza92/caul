@@ -39,7 +39,7 @@ async function fixture() {
   const privateKeyBundlePath = path.join(root, 'private', 'keys.json');
   createProductionTrust({
     privateKeyBundlePath,
-    rootExpires: '2036-01-01T00:00:00Z',
+    rootExpires: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString(),
     rootPath: embeddedRootPath
   });
   const privateBundle = JSON.parse(readFileSync(privateKeyBundlePath, 'utf8'));
@@ -49,7 +49,6 @@ async function fixture() {
   const targetPath = path.join(targetDirectory, targetName);
   writeFileSync(targetPath, 'version: 0.1.44\nfiles: []\n');
   signUpdateRepository({
-    now: new Date('2026-07-30T00:00:00.000Z'),
     outputDirectory: path.join(targetDirectory, 'tuf'),
     previousMetadataDirectory: null,
     privateKeys: Object.fromEntries(onlineRoles.map((role) => [
