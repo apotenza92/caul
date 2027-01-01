@@ -717,6 +717,16 @@ describe('macOS release contract', () => {
     expect(nativeUpdaterWorkflow).toContain('candidate/updater-audit/$CAUL_AUDIT_CHANNEL/app.asar');
     expect(nativeUpdaterWorkflow).toContain('electron_builder_arch=x86_64');
     expect(nativeUpdaterWorkflow).toContain('Remove ephemeral signing material and build outputs');
+    const matrix = nativeUpdater.jobs.audit.strategy.matrix;
+    expect(matrix.platform).toEqual(['windows', 'linux']);
+    expect(matrix.arch).toContain(`inputs.scope == 'primary' && '["x64"]' || '["arm64","x64"]'`);
+    expect(matrix.channel).toContain(`inputs.release-channel == 'stable' && '["stable","beta"]' || '["beta"]'`);
+    expect(matrix.include.map(row => row.platform)).toEqual(matrix.platform);
+    for (const row of matrix.include) {
+      expect(Object.keys(row).filter(key => Object.hasOwn(matrix, key))).toEqual(['platform']);
+      expect(row.armRunner).toBeTruthy();
+      expect(row.x64Runner).toBeTruthy();
+    }
     expect(nativeUpdater.jobs.audit['timeout-minutes']).toBe(120);
     const nativeUpdaterHarness = readFileSync(
       path.join(repositoryRoot, 'scripts', 'test-native-tuf-update.cjs'),

@@ -873,6 +873,7 @@ jobs:
 
       - name: Download and authenticate previous public RPM packages
         env:
+          GH_TOKEN: ${{ github.token }}
           CAUL_RELEASE_CHANNEL: ${{ needs.prepare.outputs.channel }}
           RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
         run: |
@@ -880,9 +881,11 @@ jobs:
           mkdir prior
           curl --fail --location --silent --show-error \
             --retry 10 --retry-all-errors --retry-delay 2 \
+            -H "Authorization: Bearer $GH_TOKEN" \
             -H 'Accept: application/vnd.github+json' \
             "https://api.github.com/repos/$GITHUB_REPOSITORY/releases/latest" \
             -o prior-release.json
+          unset GH_TOKEN
           prior_tag="$(jq -r .tag_name prior-release.json)"
           test -n "$prior_tag"
           test "$prior_tag" != "$RELEASE_TAG"
@@ -1160,8 +1163,8 @@ jobs:
       ref: ${{ needs.prepare.outputs.tag }}
       release-channel: ${{ needs.prepare.outputs.channel }}
       version: ${{ needs.prepare.outputs.version }}
-      # Qualify the TUF 6 and Electron Updater migration on every architecture.
-      scope: ${{ needs.prepare.outputs.version == '0.1.80' && 'full' || 'primary' }}
+      # Use full for updater, packaging and native dependency changes.
+      scope: primary
 
   publish-release:
     name: Publish GitHub release

@@ -30,35 +30,26 @@ env:
 
 jobs:
   audit:
-    name: ${{ matrix.channel }} ${{ matrix.target }}
-    runs-on: ${{ matrix.runner }}
+    name: ${{ matrix.channel }} ${{ matrix.platform }}-${{ matrix.arch }}
+    runs-on: ${{ matrix.arch == 'arm64' && matrix.armRunner || matrix.x64Runner }}
     timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
         channel: ${{ fromJSON(inputs.release-channel == 'stable' && '["stable","beta"]' || '["beta"]') }}
-        target: ${{ fromJSON(inputs.scope == 'primary' && '["windows-x64","linux-x64"]' || '["windows-arm64","windows-x64","linux-arm64","linux-x64"]') }}
+        arch: ${{ fromJSON(inputs.scope == 'primary' && '["x64"]' || '["arm64","x64"]') }}
+        platform: [windows, linux]
+        # Match only the platform axis. An include for an omitted architecture
+        # would create an extra job without a channel on primary runs.
         include:
-          - target: windows-arm64
-            platform: windows
+          - platform: windows
             os: win32
-            arch: arm64
-            runner: windows-11-arm
-          - target: windows-x64
-            platform: windows
-            os: win32
-            arch: x64
-            runner: windows-2025
-          - target: linux-arm64
-            platform: linux
+            armRunner: windows-11-arm
+            x64Runner: windows-2025
+          - platform: linux
             os: linux
-            arch: arm64
-            runner: ubuntu-24.04-arm
-          - target: linux-x64
-            platform: linux
-            os: linux
-            arch: x64
-            runner: ubuntu-24.04
+            armRunner: ubuntu-24.04-arm
+            x64Runner: ubuntu-24.04
     steps:
       - name: Checkout exact release source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -192,7 +183,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: native-tuf-${{ matrix.channel }}-${{ matrix.target }}
+          name: native-tuf-${{ matrix.channel }}-${{ matrix.platform }}-${{ matrix.arch }}
           path: ${{ runner.temp }}/caul-native-updater-evidence
           if-no-files-found: error
           retention-days: 30

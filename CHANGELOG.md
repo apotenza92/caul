@@ -2,6 +2,11 @@
 
 All notable Caul changes are recorded here.
 
+## [0.1.82]
+
+- Include the signed Homebrew bundle in public release verification for stable and beta casks.
+- Keep each Windows and Linux updater test paired with its release channel.
+
 ## [0.1.81]
 
 - Include the signed Homebrew bundle in the public release checks so cask updates can reach stable and beta users.
