@@ -2,6 +2,7 @@ import { execFile, spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
 import { promisify } from 'node:util';
 import {
   evaluateAudioIsolationGate,
@@ -27,11 +28,14 @@ const summaryPath = path.join(summaryDir, 'macos.json');
 const keepVmE2eBuilds = process.env.CAUL_VM_E2E_KEEP_BUILDS === '1';
 
 async function runPrlctl(args, options = {}) {
-  const result = await runPrlctlOnce(args, options);
-  // Parallels occasionally rejects a guest job before it emits any guest output.
-  // Never retry an app failure, timeout, or a command with partial output.
-  if (!result.ok && /^PrlJob_Get(?:RetCode|Result): Invalid argument\. An invalid argument was passed\.$/.test(result.text)) {
-    return runPrlctlOnce(args, options);
+  // Retry only a bare Parallels transport error. Never discard guest output
+  // or turn an application failure or timeout into a passing test.
+  const transportError = /^PrlJob_(?:GetRetCode|GetResult|Wait): Invalid argument\. An invalid argument was passed\.$/;
+  let result = await runPrlctlOnce(args, options);
+  for (const backoff of [500, 1500, 3000]) {
+    if (result.ok || !transportError.test(result.text)) break;
+    await delay(backoff);
+    result = await runPrlctlOnce(args, options);
   }
   return result;
 }
