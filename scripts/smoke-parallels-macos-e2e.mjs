@@ -6,7 +6,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { promisify } from 'node:util';
 import {
   evaluateAudioIsolationGate,
-  hasAudioSignal,
+  verifiedRestart,
   parseSmokeSummaryByType
 } from './audio-isolation-gate.mjs';
 import { macMicrophoneProbeScript } from './vm/commands.mjs';
@@ -242,7 +242,7 @@ console.log('Speak into the host microphone now. The input check lasts 20 second
 const microphoneSmoke = await runAudioScript(
   macMicrophoneProbeScript(packagePath, { interactive: true })
 );
-const microphoneSignal = parseSmokeSummaryByType(microphoneSmoke.text, 'microphone_smoke');
+const microphoneSignal = parseSmokeSummaryByType(microphoneSmoke.text, 'capture_restart_smoke');
 const audioIsolationSummary = await runMacosAudioIsolationSmoke();
 const localSmoke = await runGuestScript([
   'set -eu',
@@ -280,7 +280,7 @@ const transcriptionSummary = parsePrefixedJson(rendererTranscriptionSmoke.text, 
 const systemAudioOk = audioIsolationSummary.gate.outputDetected;
 const microphoneOk = microphoneSmoke.ok
   && microphoneSignal?.permission === 'granted'
-  && hasAudioSignal(microphoneSignal);
+  && verifiedRestart(microphoneSignal, 'microphone');
 const audioIsolationOk = audioIsolationSummary.ok;
 const aiOk = rendererLlmSmoke.ok && (
   Boolean(llmSummary?.ok)
@@ -473,14 +473,18 @@ async function runMacosAudioIsolationSmoke() {
   const systemProbe = await runAudioScript([
     macosToneStimulusScript('/tmp/caul-audio-isolation-output.log'),
     `CAUL_AUDIO_HELPER_PATH=${shellQuote(path.posix.join(path.posix.dirname(backendPath), 'CaulAudioHelper'))} `
-      + `${shellQuote(backendPath)} --stream-system-audio --duration 3 --smoke-summary`
+      + `${shellQuote(backendPath)} --capture-restart-smoke --source system --duration 3`
   ].join('\n'));
   const microphoneProbe = await runAudioScript([
     macosToneStimulusScript('/tmp/caul-audio-isolation-mic.log'),
     macMicrophoneProbeScript(packagePath)
   ].join('\n'));
-  const systemDuringOutput = systemProbe.ok
-    ? parseSmokeSummaryByType(systemProbe.text, 'system_audio_smoke')
+  const systemRestart = systemProbe.ok
+    ? parseSmokeSummaryByType(systemProbe.text, 'capture_restart_smoke')
+    : null;
+  // Measure leakage against the quieter of two independently started streams.
+  const systemDuringOutput = verifiedRestart(systemRestart, 'system')
+    ? systemRestart.cycles.reduce((a, b) => a.max_level < b.max_level ? a : b)
     : null;
   const microphoneDuringOutput = microphoneProbe.ok
     ? parseSmokeSummaryByType(microphoneProbe.text, 'microphone_smoke')
@@ -498,6 +502,7 @@ async function runMacosAudioIsolationSmoke() {
       microphoneProbe.text
     ].join('\n'),
     gate,
+    systemRestart,
     microphoneDuringOutput,
     ok: systemProbe.ok && microphoneProbe.ok && microphoneDuringOutput?.permission === 'granted' && gate.ok,
     systemDuringOutput
@@ -518,7 +523,7 @@ function macosToneFixturePython() {
     'import math, struct, wave',
     "path = '/tmp/caul-audio-isolation.wav'",
     'rate = 48000',
-    'seconds = 6',
+    'seconds = 12',
     "with wave.open(path, 'wb') as audio:",
     '    audio.setnchannels(1)',
     '    audio.setsampwidth(2)',

@@ -62,3 +62,9 @@ export function hasAudioSignal(summary) {
     && Number(summary.level_events ?? 0) > 0
     && Number(summary.max_level ?? 0) > 0.000001;
 }
+
+export function verifiedRestart(summary, source) {
+  return summary?.ok === true && summary.source === source
+    && Array.isArray(summary.cycles) && summary.cycles.length === 2
+    && summary.cycles.every(hasAudioSignal);
+}

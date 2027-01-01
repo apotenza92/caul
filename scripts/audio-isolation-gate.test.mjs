@@ -3,10 +3,21 @@ import { describe, expect, it } from 'vitest';
 import {
   evaluateAudioIsolationGate,
   hasAudioSignal,
+  verifiedRestart,
   parseSmokeSummaryByType
 } from './audio-isolation-gate.mjs';
 
 describe('audio isolation VM gate', () => {
+  it('requires two non-silent cycles from the requested capture source', () => {
+    const active = { capture_started: true, audio_frames: 12, level_events: 12, max_level: 0.1 };
+    const summary = { ok: true, source: 'system', cycles: [active, active] };
+    expect(verifiedRestart(summary, 'system')).toBe(true);
+    expect(verifiedRestart(summary, 'microphone')).toBe(false);
+    expect(verifiedRestart({ ...summary, cycles: [active] }, 'system')).toBe(false);
+    expect(verifiedRestart({ ...summary, cycles: [active, { ...active, max_level: 0 }] }, 'system')).toBe(false);
+    expect(verifiedRestart({ ...summary, ok: false }, 'system')).toBe(false);
+  });
+
   it('rejects silent input and unavailable output even when microphone capture started', () => {
     const silent = { audio_frames: 12, capture_started: true, level_events: 12, max_level: 0 };
     const unavailable = { audio_frames: 0, capture_started: false, level_events: 0, max_level: 0 };

@@ -9319,19 +9319,25 @@ function runPackagedMicrophoneSmoke() {
     emitSmokeLine(JSON.stringify({ type: 'microphone_smoke', permission, capture_started: false }));
     return app.exit(1);
   }
-  const seconds = process.env.CAUL_MICROPHONE_SMOKE_SECONDS === '20' ? 20 : 3;
-  const probe = spawnSync(getBundledExecutablePath('caul-desktop-backend'), [
-    '--stream-microphone', '--duration', String(seconds), '--smoke-summary'
-  ], { encoding: 'utf8', timeout: (seconds + 10) * 1000, maxBuffer: 65536 });
-  const line = probe.stdout?.trim().split('\n').at(-1);
+  const restart = process.env.CAUL_MICROPHONE_SMOKE_SECONDS === '20';
+  const type = restart ? 'capture_restart_smoke' : 'microphone_smoke';
+  const args = restart
+    ? ['--capture-restart-smoke', '--source', 'microphone', '--duration', '10']
+    : ['--stream-microphone', '--duration', '3', '--smoke-summary'];
+  const probe = spawnSync(getBundledExecutablePath('caul-desktop-backend'), args, {
+    encoding: 'utf8', timeout: 35_000, maxBuffer: 65536
+  });
   let result;
-  try {
-    result = JSON.parse(line);
-  } catch {
-    result = null;
+  for (const line of (probe.stdout ?? '').split('\n')) {
+    try {
+      const event = JSON.parse(line);
+      if (event?.type === type) result = event;
+    } catch {
+      // Ignore non-JSON backend diagnostics.
+    }
   }
-  if (probe.status !== 0 || result?.type !== 'microphone_smoke') {
-    emitSmokeLine(JSON.stringify({ type: 'microphone_smoke', permission, capture_started: false }));
+  if (probe.status !== 0 || !result) {
+    emitSmokeLine(JSON.stringify({ ...result, type, permission, ok: false, capture_started: false }));
     return app.exit(1);
   }
   emitSmokeLine(JSON.stringify({ ...result, permission }));
