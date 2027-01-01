@@ -2,13 +2,13 @@ Caul production TUF repository
 Root version: 1
 Root SHA-256: ce4ba67d4288e1713e27984b8c4ba65c2b3d8f8635fcd3cac600f1d2d19e930b
 Target: beta-linux.yml
-Target SHA-256: 0aaa343b98a731658bbcb5fca5d3e9a6f32f93f2dfea00ef265b830650378770
-targets version: 5
-targets expires: 2028-01-01T11:03:13.000Z
+Target SHA-256: 025b7ad929234b2beceae48852b589953291d8acc6fd4c1845ccde2b7e290c94
+targets version: 6
+targets expires: 2028-01-01T12:07:44.000Z
 targets key ID: 60280d28e77329f39e26e1db204f4c334a2ecb5ccd6e6e90bea9ea5566d44447
-snapshot version: 5
-snapshot expires: 2027-06-30T11:03:13.000Z
+snapshot version: 6
+snapshot expires: 2027-06-30T12:07:44.000Z
 snapshot key ID: 77d6f24f06eba5bc5ff71bdba72d337dda9817741a3a9e506e587348a99f1fbd
-timestamp version: 5
-timestamp expires: 2027-02-15T11:03:13.000Z
+timestamp version: 6
+timestamp expires: 2027-02-15T12:07:44.000Z
 timestamp key ID: 2566dd3ce195ff78162b28e9a5ac7a423d1cef7d50e34b4d106a5f95ed8343cb

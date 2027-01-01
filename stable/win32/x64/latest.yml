@@ -1,8 +1,8 @@
-version: 0.1.82
+version: 0.1.83
 files:
-  - url: https://github.com/apotenza92/caul/releases/download/v0.1.82/Caul-windows-x64-setup.exe
-    sha512: V5WYwXn169Lc44jvbJytpbKo8mv4zv1Z2xQQGLPGhuf4ySbl2qjZg4T0ZLh8n92jXocsqrhJ1oxAh10NjauMrg==
-    size: 127051372
-path: https://github.com/apotenza92/caul/releases/download/v0.1.82/Caul-windows-x64-setup.exe
-sha512: V5WYwXn169Lc44jvbJytpbKo8mv4zv1Z2xQQGLPGhuf4ySbl2qjZg4T0ZLh8n92jXocsqrhJ1oxAh10NjauMrg==
-releaseDate: '2027-01-01T10:57:37.357Z'
+  - url: https://github.com/apotenza92/caul/releases/download/v0.1.83/Caul-windows-x64-setup.exe
+    sha512: 42fl+w0NjyLaZEZVrvBiYLSuJG/oJHW7jI4WS8WpliGsAJocf4umtU5204+uHLlp0A2FV6fqGnLkbqqGh3Q2OA==
+    size: 127051268
+path: https://github.com/apotenza92/caul/releases/download/v0.1.83/Caul-windows-x64-setup.exe
+sha512: 42fl+w0NjyLaZEZVrvBiYLSuJG/oJHW7jI4WS8WpliGsAJocf4umtU5204+uHLlp0A2FV6fqGnLkbqqGh3Q2OA==
+releaseDate: '2027-01-01T12:01:38.478Z'

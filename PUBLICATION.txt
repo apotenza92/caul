@@ -1,5 +1,5 @@
 Caul updater-feed publication bundle
-Tag: v0.1.82
-Commit: 2f5c49ff0aff3b358c7580c2d2a39fa6a3f813ad
+Tag: v0.1.83
+Commit: 963dc8cf52b8dab7c7ea5c2568ad7c8a5a8585bd
 Channels: stable beta
 Publication: tag workflow after explicit final-publication approval

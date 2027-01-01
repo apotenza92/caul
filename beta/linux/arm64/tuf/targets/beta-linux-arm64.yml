@@ -1,9 +1,9 @@
-version: 0.1.82
+version: 0.1.83
 files:
-  - url: https://github.com/apotenza92/caul/releases/download/v0.1.82/caul-beta-arm64.AppImage
-    sha512: fQ1fS7HAOOwemw+wBpn1V+FxtNfWZSRY/JSNQCjFiHdDuuEltvoMA3Zq7fEG2tdBxYLrBIRQSqf0C0NQW1zM8Q==
-    size: 149466905
-    blockMapSize: 156941
-path: https://github.com/apotenza92/caul/releases/download/v0.1.82/caul-beta-arm64.AppImage
-sha512: fQ1fS7HAOOwemw+wBpn1V+FxtNfWZSRY/JSNQCjFiHdDuuEltvoMA3Zq7fEG2tdBxYLrBIRQSqf0C0NQW1zM8Q==
-releaseDate: '2027-01-01T10:56:45.846Z'
+  - url: https://github.com/apotenza92/caul/releases/download/v0.1.83/caul-beta-arm64.AppImage
+    sha512: x3DmxiguhMySo37EdH4uHsl4wxdrb8hIocFkafggcIslLTbyiaf1+0KClwrzylGRduGPfZE/Lg2EtTqWTNmYUQ==
+    size: 149466913
+    blockMapSize: 156949
+path: https://github.com/apotenza92/caul/releases/download/v0.1.83/caul-beta-arm64.AppImage
+sha512: x3DmxiguhMySo37EdH4uHsl4wxdrb8hIocFkafggcIslLTbyiaf1+0KClwrzylGRduGPfZE/Lg2EtTqWTNmYUQ==
+releaseDate: '2027-01-01T12:00:06.111Z'
