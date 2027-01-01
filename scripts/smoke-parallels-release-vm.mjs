@@ -1862,7 +1862,7 @@ function setupStateSeed(historyFolder = null, selectedAiProvider = 'cloud') {
     onboardingCompletedAt: new Date().toISOString(),
     selectedAiProvider,
     selectedLocalTranscriptionModel: 'parakeet',
-    selectedPiModel: 'openai-codex/gpt-5.5'
+    selectedPiModel: 'openai-codex/gpt-5.6-sol'
   };
 }
 
@@ -1870,7 +1870,7 @@ function profileSettingsSeed(selectedAiProvider = 'cloud') {
   return {
     selectedAiProvider,
     selectedLocalTranscriptionModel: 'parakeet',
-    selectedPiModel: 'openai-codex/gpt-5.5',
+    selectedPiModel: 'openai-codex/gpt-5.6-sol',
     version: 1
   };
 }

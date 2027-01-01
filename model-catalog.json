@@ -318,8 +318,8 @@
       "providerModelId": "google/gemma-4-12B-it-qat-q4_0-gguf"
     },
     {
-      "id": "openai-codex/gpt-5.5",
-      "name": "GPT-5.5 through ChatGPT",
+      "id": "openai-codex/gpt-5.6-sol",
+      "name": "GPT-5.6 Sol through ChatGPT",
       "runtime": "pi-chatgpt",
       "local": false,
       "cloud": true,
@@ -333,18 +333,18 @@
       "minimumFreeMemoryGb": 0,
       "minimumCpuCores": 0,
       "minimumVramGb": 0,
-      "contextWindowTokens": 400000,
+      "contextWindowTokens": 272000,
       "quantisation": [],
       "toolSupport": true,
       "reasoningSupport": true,
       "benchmark": {
-        "qualitySource": "Artificial Analysis LLM Leaderboard",
-        "preferenceSource": "LMArena",
-        "speedSource": "Caul Pi bridge smoke measurements",
+        "qualitySource": "Pi 1.12.0 provider catalogue (unbenchmarked)",
+        "preferenceSource": "No preference measurement",
+        "speedSource": "Network dependent, unmeasured",
         "qualityBand": "frontier-cloud",
         "latencyBand": "network"
       },
-      "reviewedAt": "2026-06-06",
+      "reviewedAt": "2027-01-01",
       "provenanceUrl": "https://developers.openai.com/"
     }
   ]

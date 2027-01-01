@@ -561,7 +561,7 @@ function setupStateSeed(historyFolder = null, selectedAiProvider = 'cloud') {
     onboardingCompletedAt: new Date().toISOString(),
     selectedAiProvider,
     selectedLocalTranscriptionModel: 'parakeet',
-    selectedPiModel: 'openai-codex/gpt-5.5',
+    selectedPiModel: 'openai-codex/gpt-5.6-sol',
     systemAudioPermissionDenied: false,
     systemAudioPermissionGranted: true,
     systemAudioPermissionRequested: true
