@@ -107,6 +107,12 @@ The supported fallback profiles are `macos`, `win` and `linux`. `npm run vm:e2e`
 
 Profile defaults in `scripts/vm/profiles.mjs` may be overridden through their documented `CAUL_<PLATFORM>_*` environment variables. Credentials and VM passwords must not be committed.
 
+### macOS VM microphone checks
+
+Open the staged Caul app in the guest and grant Microphone access in onboarding. Quit Caul before running the suite. A replacement unsigned build may require a fresh grant. Use an active host input. With the MacBook lid closed, use an external microphone.
+
+The suite launches Caul through Launch Services for both microphone probes. Running the backend directly through Parallels Tools can attribute the request to the guest agent. Check `microphoneSignal.permission`, `audio_frames` and `max_level` in `artifacts/vm-e2e/macos.json`. A silent stream does not demonstrate a working microphone. The separate tone check measures leakage during system playback.
+
 ## Required Evidence
 
 Each applicable packaged gate must verify:

@@ -9303,7 +9303,38 @@ function startResourceSmokeTimer() {
   }, resourceSmokeMs);
 }
 
+// Launch through macOS Launch Services so TCC attributes the bundled
+// backend's microphone request to Caul, not the Parallels command agent.
+function runPackagedMicrophoneSmoke() {
+  const permission = systemPreferences.getMediaAccessStatus('microphone');
+  if (permission !== 'granted') {
+    emitSmokeLine(JSON.stringify({ type: 'microphone_smoke', permission, capture_started: false }));
+    return app.exit(1);
+  }
+  const seconds = process.env.CAUL_MICROPHONE_SMOKE_SECONDS === '20' ? 20 : 3;
+  const probe = spawnSync(getBundledExecutablePath('caul-desktop-backend'), [
+    '--stream-microphone', '--duration', String(seconds), '--smoke-summary'
+  ], { encoding: 'utf8', timeout: (seconds + 10) * 1000, maxBuffer: 65536 });
+  const line = probe.stdout?.trim().split('\n').at(-1);
+  let result;
+  try {
+    result = JSON.parse(line);
+  } catch {
+    result = null;
+  }
+  if (probe.status !== 0 || result?.type !== 'microphone_smoke') {
+    emitSmokeLine(JSON.stringify({ type: 'microphone_smoke', permission, capture_started: false }));
+    return app.exit(1);
+  }
+  emitSmokeLine(JSON.stringify({ ...result, permission }));
+  app.exit(0);
+}
+
 app.whenReady().then(async () => {
+  if (process.platform === 'darwin' && app.isPackaged && process.env.CAUL_PACKAGED_MICROPHONE_SMOKE === '1') {
+    runPackagedMicrophoneSmoke();
+    return;
+  }
   nativeTheme.themeSource = 'system';
   if (windowsExternalCaptureProbe) {
     await runWindowsExternalCaptureProtectionProbe();

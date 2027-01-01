@@ -129,3 +129,15 @@ export function parsePrefixedJson(text, prefix) {
 
   return JSON.parse(line.slice(prefix.length + 1));
 }
+
+// Launch Services gives Caul its own macOS privacy identity. Direct execution
+// from prlctl attributes microphone access to the guest agent instead.
+export function macMicrophoneProbeScript(packagePath) {
+  return [
+    'probeDir=$(mktemp -d) || exit 1',
+    'open -n -W --env CAUL_PACKAGED_MICROPHONE_SMOKE=1 '
+      + '--env "CAUL_USER_DATA_DIR=$probeDir/data" --env "CAUL_SMOKE_OUTPUT_FILE=$probeDir/result" '
+      + shellQuote(packagePath),
+    'cat "$probeDir/result" && rm -rf "$probeDir"'
+  ].join('\n');
+}

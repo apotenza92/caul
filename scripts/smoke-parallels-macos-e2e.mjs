@@ -8,6 +8,7 @@ import {
   hasAudioSignal,
   parseSmokeSummaryByType
 } from './audio-isolation-gate.mjs';
+import { macMicrophoneProbeScript } from './vm/commands.mjs';
 import { scoreTranscript } from './vm/transcription.mjs';
 import { resolveVmProfile } from './vm/profiles.mjs';
 
@@ -234,7 +235,7 @@ if (!packageCheck.ok) {
 }
 
 const microphoneSmoke = await runAudioScript(
-  `${shellQuote(backendPath)} --stream-microphone --duration 3 --smoke-summary`
+  macMicrophoneProbeScript(packagePath)
 );
 const microphoneSignal = parseSmokeSummaryByType(microphoneSmoke.text, 'microphone_smoke');
 const audioIsolationSummary = await runMacosAudioIsolationSmoke();
@@ -272,7 +273,9 @@ const llmSummary = parsePrefixedJson(rendererLlmSmoke.text, 'caul-renderer-llm-s
 const transcriptionSummary = parsePrefixedJson(rendererTranscriptionSmoke.text, 'caul-renderer-transcription-smoke');
 // System capture needs a known stimulus. Check microphone input separately from leakage.
 const systemAudioOk = audioIsolationSummary.gate.outputDetected;
-const microphoneOk = microphoneSmoke.ok && hasAudioSignal(microphoneSignal);
+const microphoneOk = microphoneSmoke.ok
+  && microphoneSignal?.permission === 'granted'
+  && hasAudioSignal(microphoneSignal);
 const audioIsolationOk = audioIsolationSummary.ok;
 const aiOk = rendererLlmSmoke.ok && (
   Boolean(llmSummary?.ok)
@@ -469,7 +472,7 @@ async function runMacosAudioIsolationSmoke() {
   ].join('\n'));
   const microphoneProbe = await runAudioScript([
     macosToneStimulusScript('/tmp/caul-audio-isolation-mic.log'),
-    `${shellQuote(backendPath)} --stream-microphone --duration 3 --smoke-summary`
+    macMicrophoneProbeScript(packagePath)
   ].join('\n'));
   const systemDuringOutput = systemProbe.ok
     ? parseSmokeSummaryByType(systemProbe.text, 'system_audio_smoke')
@@ -491,7 +494,7 @@ async function runMacosAudioIsolationSmoke() {
     ].join('\n'),
     gate,
     microphoneDuringOutput,
-    ok: systemProbe.ok && microphoneProbe.ok && gate.ok,
+    ok: systemProbe.ok && microphoneProbe.ok && microphoneDuringOutput?.permission === 'granted' && gate.ok,
     systemDuringOutput
   };
 }

@@ -11,6 +11,7 @@ import {
 import {
   createPowerShellEncodedArgs,
   macGuestShellArgs,
+  macMicrophoneProbeScript,
   parseDebPackageVersion,
   parseMacAppVersion
 } from './vm/commands.mjs';
@@ -101,6 +102,15 @@ describe('VM command helpers', () => {
       '-lc',
       "'test -d '\\''/Users/alex/caul-e2e/models/parakeet'\\'''"
     ]);
+  });
+
+  it('runs microphone checks under the installed app identity with fresh results', () => {
+    const script = macMicrophoneProbeScript('/Users/alex/VM Tests/Caul.app');
+    expect(script).toContain('mktemp -d');
+    expect(script).toContain('open -n -W --env CAUL_PACKAGED_MICROPHONE_SMOKE=1');
+    expect(script).toContain("'/Users/alex/VM Tests/Caul.app'");
+    expect(script).toContain('cat "$probeDir/result"');
+    expect(script).not.toContain('--stream-microphone');
   });
 
   it('parses macOS app bundle versions', () => {
