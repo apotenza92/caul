@@ -407,7 +407,7 @@ async function getPrivateWindowProtectionSummary() {
   const captureProbe = await getPrivateWindowCaptureProbeSummary();
   const windows = [
     ['overlay', privateOverlayWindow, true],
-    ['handle', privateOverlayHandleWindow, false],
+    ['handle', privateOverlayHandleWindow, true],
     ...(shouldProtectAllAppWindows() ? [['onboarding', onboardingWindow]] : [])
   ].map(([name, window, requiresProtection = true]) => {
     const exists = Boolean(window && !window.isDestroyed());
@@ -7485,6 +7485,8 @@ function createPrivateOverlayHandleWindow() {
   if (!shouldUseOpaquePrivateWindowsForProtection()) {
     privateOverlayHandleWindow.setOpacity(1);
   }
+  applyPrivateWindowProtection(privateOverlayHandleWindow);
+  refreshPrivateWindowContentProtectionSoon(privateOverlayHandleWindow);
   persistPrivateOverlayHandleState(privateOverlayHandleWindow);
   loadRendererSurface(privateOverlayHandleWindow, 'handle');
   runPackagedLaunchSmokeIfRequested(privateOverlayHandleWindow, 'private-overlay-handle');

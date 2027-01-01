@@ -4,6 +4,7 @@ All notable Caul changes are recorded here.
 
 ## [0.1.77]
 
+- Apply the overlay’s content protection to its floating handle and verify audio capture after restarting.
 - Move saved Codex selections from GPT-5.4 mini, 5.4 and 5.5 to GPT-5.6 Luna, Terra and Sol respectively.
 - Update Electron, the bundled Pi runtime and updater dependencies to address security advisories.
 - Check microphone input under Caul’s own macOS permissions during packaged validation.
