@@ -300,7 +300,7 @@ describe('macOS release contract', () => {
     ]) {
       const workflow = loadWorkflow(name);
       expect(workflow.env).toMatchObject({
-        NODE_VERSION: '22.22.1',
+        NODE_VERSION: '24.16.0',
         RUST_TOOLCHAIN: '1.88.0'
       });
     }
