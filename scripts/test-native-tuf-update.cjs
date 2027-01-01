@@ -13,7 +13,7 @@ const {
   signUpdateRepository
 } = require('./sign-tuf-update-repository.cjs');
 
-const windowsProcessInspectionTimeoutMs = 15_000;
+const windowsProcessInspectionTimeoutMs = 60_000;
 const windowsSetupInstallerTimeoutMs = 5 * 60_000;
 const windowsUninstallerTimeoutMs = 5 * 60_000;
 
@@ -579,22 +579,19 @@ function windowsProcessInspectionDirectory(directory) {
   }
 }
 
-function windowsProcessInspectionCommand() {
+function windowsProcessInspectionCommand({ includeLikelyUpdaters = false } = {}) {
+  // Read executable paths in one CIM query. Get-Process.Path opens every
+  // process separately and can stall on Windows ARM64 hosted runners.
   return [
     '$root = $env:CAUL_AUDIT_DIRECTORY;',
-    '$processes = @(Get-Process -ErrorAction SilentlyContinue | ForEach-Object {',
-    '$processPath = $null;',
-    'try { $processPath = $_.Path } catch { };',
-    'if ($processPath -and $processPath.StartsWith($root, [System.StringComparison]::OrdinalIgnoreCase)) {',
-    '[PSCustomObject]@{',
-    'ProcessId = $_.Id;',
-    'ParentProcessId = $null;',
-    'Name = [System.IO.Path]::GetFileName($processPath);',
-    'ExecutablePath = $processPath;',
-    'CommandLine = $null',
-    '}',
-    '}',
-    '});',
+    '$temp = [System.IO.Path]::GetTempPath();',
+    '$processes = @(Get-CimInstance Win32_Process -Property ProcessId,Name,ExecutablePath -ErrorAction Stop | Where-Object {',
+    '$path = $_.ExecutablePath;',
+    '$withinRoot = $path -and $path.StartsWith($root, [System.StringComparison]::OrdinalIgnoreCase);',
+    includeLikelyUpdaters
+      ? '$withinRoot -or ($path -and $path.StartsWith($temp, [System.StringComparison]::OrdinalIgnoreCase)) -or ([System.IO.Path]::GetFileNameWithoutExtension($_.Name) -match "^(Caul|Uninstall Caul|Au_|.*setup.*)$")'
+      : '$withinRoot',
+    '} | Select-Object ProcessId, Name, ExecutablePath);',
     'ConvertTo-Json -Compress -InputObject $processes'
   ].join(' ');
 }
@@ -614,6 +611,7 @@ function inspectWindowsProcessesWithin(directory) {
           ...process.env,
           CAUL_AUDIT_DIRECTORY: `${windowsProcessInspectionDirectory(directory)}${path.sep}`
         },
+        stdio: ['ignore', 'pipe', 'pipe'],
         windowsHide: true
       }
     );
@@ -675,29 +673,7 @@ function windowsDetailedProcessesRelatedTo(directory) {
 }
 
 function windowsLikelyUpdaterProcesses(directory) {
-  return runWindowsProcessInspection(directory, [
-    '$root = $env:CAUL_AUDIT_DIRECTORY;',
-    '$temp = [System.IO.Path]::GetTempPath();',
-    '$processes = @(Get-Process -ErrorAction SilentlyContinue | ForEach-Object {',
-    '$processPath = $null;',
-    'try { $processPath = $_.Path } catch { };',
-    '$isRelatedName = $_.ProcessName -match "^(Caul|Uninstall Caul|Au_|.*setup.*)$";',
-    '$isRelatedPath = $processPath -and (',
-    '$processPath.StartsWith($root, [System.StringComparison]::OrdinalIgnoreCase) -or',
-    '$processPath.StartsWith($temp, [System.StringComparison]::OrdinalIgnoreCase)',
-    ');',
-    'if ($isRelatedName -or $isRelatedPath) {',
-    '[PSCustomObject]@{',
-    'ProcessId = $_.Id;',
-    'ParentProcessId = $null;',
-    'Name = if ($processPath) { [System.IO.Path]::GetFileName($processPath) } else { $_.ProcessName };',
-    'ExecutablePath = $processPath;',
-    'CommandLine = $null',
-    '}',
-    '}',
-    '});',
-    'ConvertTo-Json -Compress -InputObject $processes'
-  ].join(' '));
+  return runWindowsProcessInspection(directory, windowsProcessInspectionCommand({ includeLikelyUpdaters: true }));
 }
 
 async function windowsProcessIdsWithin(directory) {
@@ -1618,6 +1594,7 @@ module.exports = {
   waitForPidExit,
   waitForPathRemoval,
   windowsAuditProfileDirectories,
+  windowsProcessInspectionCommand,
   windowsProcessInspectionDirectory,
   windowsDifferentialRequestPaths,
   stageWindowsDifferentialBase,

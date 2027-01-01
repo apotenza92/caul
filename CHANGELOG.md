@@ -2,6 +2,15 @@
 
 All notable Caul changes are recorded here.
 
+## [0.1.80]
+
+- Update Electron, Pi and the updater dependencies to address security advisories.
+- Package only the native Pi helper for each platform and processor.
+- Move Codex selections from GPT-5.4 mini, 5.4 and 5.5 to GPT-5.6 Luna, Terra and Sol respectively.
+- Retain journal entries after restart and wait for cancelled downloads to close before retrying.
+- Protect the floating handle alongside the overlay and verify audio capture after restarting.
+- Check Windows updater processes in one query to avoid timeouts on ARM64.
+
 ## [0.1.79]
 
 - Close the packaged launch test without reopening the floating handle.

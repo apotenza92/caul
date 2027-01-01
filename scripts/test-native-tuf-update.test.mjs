@@ -33,6 +33,7 @@ const {
   waitForWindowsUpdatedRuntime,
   windowsAuditProfileDirectories,
   windowsDifferentialRequestPaths,
+  windowsProcessInspectionCommand,
   windowsProcessInspectionDirectory,
   windowsSilentInstallArguments
 } = require('./test-native-tuf-update.cjs');
@@ -60,6 +61,17 @@ function requestBytes(server, { method = 'GET', range } = {}) {
   });
 }
 
+it('keeps temporary and installer processes out of the cleanup target set', () => {
+  const cleanup = windowsProcessInspectionCommand();
+  expect(cleanup).toContain('Get-CimInstance Win32_Process -Property ProcessId,Name,ExecutablePath -ErrorAction Stop');
+  expect(cleanup).toContain('$path.StartsWith($root, [System.StringComparison]::OrdinalIgnoreCase)');
+  expect(cleanup).not.toContain('StartsWith($temp');
+  expect(cleanup).not.toContain('-match');
+  const diagnostics = windowsProcessInspectionCommand({ includeLikelyUpdaters: true });
+  expect(diagnostics).toContain('StartsWith($temp');
+  expect(diagnostics).toContain('-match');
+});
+
 describe('native TUF updater audit helpers', () => {
   it('records timestamped Windows lifecycle and process evidence', () => {
     const source = readFileSync(
@@ -74,7 +86,7 @@ describe('native TUF updater audit helpers', () => {
     expect(source).toContain('recordEvidenceCleanupFailure(evidenceDirectory, cleanupFailure)');
     expect(source).toContain('at: new Date().toISOString()');
     expect(source).toContain('inspectWindowsProcessesWithin(directory)');
-    expect(source).toContain('Get-Process -ErrorAction SilentlyContinue');
+    expect(source).toContain('windowsProcessInspectionCommand({ includeLikelyUpdaters: true })');
     expect(source).toContain('windowsDetailedProcessesRelatedTo(directory)');
     expect(source).toContain("const inspection = spawn(");
     expect(source).toContain('timeout: windowsProcessInspectionTimeoutMs');
