@@ -2,6 +2,11 @@
 
 All notable Caul changes are recorded here.
 
+## [0.1.83]
+
+- Use Homebrew’s GitHub releases integration to check for beta updates.
+- Keep the Homebrew bundle reproducible across Python versions.
+
 ## [0.1.82]
 
 - Include the signed Homebrew bundle in public release verification for stable and beta casks.

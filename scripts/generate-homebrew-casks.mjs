@@ -78,8 +78,8 @@ export function renderBetaCask(version, sha256) {
   homepage "https://github.com/apotenza92/caul"
 
   livecheck do
-    url "https://api.github.com/repos/apotenza92/caul/releases"
-    strategy :json do |json|
+    url :url
+    strategy :github_releases do |json|
       json
         .reject { |release| release["draft"] }
         .map { |release| release["tag_name"].delete_prefix("v") }

@@ -18,6 +18,9 @@ describe('Homebrew cask generation', () => {
       expect(cask.indexOf('sha256')).toBeLessThan(cask.indexOf('url "https://'));
     }
     expect(stable).toContain('v#{version}/Caul-macos-arm64.zip');
+    expect(beta).toContain('strategy :github_releases do |json|');
+    expect(beta).not.toContain('api.github.com');
+    expect(beta).toContain('.reject { |release| release["draft"] }');
     expect(beta).toContain('release["tag_name"].delete_prefix("v")');
   });
 
