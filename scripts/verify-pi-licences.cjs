@@ -51,11 +51,11 @@ const tufModelsPackageJson = require.resolve('@tufjs/models/package.json', {
   paths: [path.dirname(tufPackageJson)]
 });
 const tufRuntimePackages = [
-  ['tuf-js', tufPackageJson, '5.0.1', 'MIT'],
+  ['tuf-js', tufPackageJson, '6.0.3', 'MIT'],
   [
     '@tufjs/models',
     tufModelsPackageJson,
-    '4.1.1',
+    '5.0.3',
     'MIT'
   ],
   [
@@ -73,7 +73,7 @@ const tufRuntimePackages = [
   [
     'minimatch',
     require.resolve('minimatch/package.json', { paths: [path.dirname(tufModelsPackageJson)] }),
-    '10.2.5',
+    '11.0.33',
     'BlueOak-1.0.0'
   ]
 ].map(([name, packagePath, version, expectedLicence]) => ({
@@ -88,8 +88,8 @@ if (pinnedVersion !== piPackage.version) {
   process.exit(1);
 }
 
-if (piPackage.dependencies?.undici !== '8.10.0') {
-  console.error(`Prepared Pi must require undici 8.10.0. Found ${piPackage.dependencies?.undici || 'missing'}.`);
+if (piPackage.dependencies?.undici !== '8.12.4') {
+  console.error(`Prepared Pi must require undici 8.12.4. Found ${piPackage.dependencies?.undici || 'missing'}.`);
   process.exit(1);
 }
 
@@ -99,20 +99,20 @@ if (licence !== 'MIT') {
 }
 
 if (
-  appPackage.dependencies?.['brace-expansion'] !== '5.0.9'
-  || braceExpansionPackage.version !== '5.0.9'
+  appPackage.dependencies?.['brace-expansion'] !== '5.0.12'
+  || braceExpansionPackage.version !== '5.0.12'
   || braceExpansionPackage.license !== 'MIT'
 ) {
-  console.error('Pi must resolve the maintained brace-expansion 5.0.9 MIT runtime.');
+  console.error('Pi must resolve the maintained brace-expansion 5.0.12 MIT runtime.');
   process.exit(1);
 }
 
 if (
-  appPackage.dependencies?.undici !== '8.10.0'
-  || undiciPackage.version !== '8.10.0'
+  appPackage.dependencies?.undici !== '8.12.4'
+  || undiciPackage.version !== '8.12.4'
   || undiciPackage.license !== 'MIT'
 ) {
-  console.error('Pi must resolve the maintained undici 8.10.0 MIT runtime.');
+  console.error('Pi must resolve the maintained undici 8.12.4 MIT runtime.');
   process.exit(1);
 }
 

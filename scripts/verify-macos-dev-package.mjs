@@ -56,8 +56,8 @@ if (prohibitedFiles.length > 0) {
 const piPackage = JSON.parse(
   extractFile(asarPath, 'node_modules/@earendil-works/pi-coding-agent/package.json').toString('utf8')
 );
-if (piPackage.version !== '0.84.1') {
-  throw new Error(`Expected bundled Pi 0.84.1; received ${piPackage.version ?? 'none'}.`);
+if (piPackage.version !== '1.12.0') {
+  throw new Error(`Expected bundled Pi 1.12.0; received ${piPackage.version ?? 'none'}.`);
 }
 
 const nestedBraceExpansionPrefix = '/node_modules/@earendil-works/pi-coding-agent/node_modules/brace-expansion/';
@@ -73,17 +73,17 @@ if (packagedFiles.some((file) => file.startsWith(nestedUndiciPrefix))) {
 const braceExpansionPackage = JSON.parse(
   extractFile(asarPath, 'node_modules/brace-expansion/package.json').toString('utf8')
 );
-if (braceExpansionPackage.version !== '5.0.9') {
+if (braceExpansionPackage.version !== '5.0.12') {
   throw new Error(
-    `Expected bundled brace-expansion 5.0.9; received ${braceExpansionPackage.version ?? 'none'}.`
+    `Expected bundled brace-expansion 5.0.12; received ${braceExpansionPackage.version ?? 'none'}.`
   );
 }
 
 const undiciPackage = JSON.parse(
   extractFile(asarPath, 'node_modules/undici/package.json').toString('utf8')
 );
-if (undiciPackage.version !== '8.10.0') {
-  throw new Error(`Expected bundled undici 8.10.0; received ${undiciPackage.version ?? 'none'}.`);
+if (undiciPackage.version !== '8.12.4') {
+  throw new Error(`Expected bundled undici 8.12.4; received ${undiciPackage.version ?? 'none'}.`);
 }
 
 console.log(`caul-macos-dev-package ${JSON.stringify({

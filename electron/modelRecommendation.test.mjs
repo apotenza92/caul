@@ -917,6 +917,6 @@ Pages purgeable:                               14930.`);
     const recommendation = recommendFromCatalogue(catalogue, profile);
 
     expect(recommendation.ai.recommendation).toBe('cloud');
-    expect(recommendation.ai.model.id).toBe('openai-codex/gpt-5.5');
+    expect(recommendation.ai.model.id).toBe('openai-codex/gpt-5.6-sol');
   });
 });

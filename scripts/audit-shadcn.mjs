@@ -75,7 +75,7 @@ if (JSON.stringify(info.preset?.values) !== JSON.stringify(expectedValues) || (i
 }
 
 const packageJson = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
-if (packageJson.devDependencies?.shadcn !== '4.16.1' || packageJson.devDependencies?.['@base-ui/react'] !== '1.6.0') {
+if (packageJson.devDependencies?.shadcn !== '4.24.1' || packageJson.devDependencies?.['@base-ui/react'] !== '1.6.0') {
   throw new Error('Exact reviewed dependency pins are missing.');
 }
 

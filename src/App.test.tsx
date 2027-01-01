@@ -1159,7 +1159,7 @@ describe('App', () => {
     installTestBridge({
       piStatus: testPiStatus({
         connected: true,
-        selectedModel: 'openai-codex/gpt-5.4-mini',
+        selectedModel: 'openai-codex/gpt-5.6-luna',
         status: 'ready'
       })
     });
@@ -1174,7 +1174,7 @@ describe('App', () => {
     expect(within(aiResponsesGroup).getByText('Ready')).toBeInTheDocument();
     expect(within(aiResponsesGroup).getByRole('button', { name: 'Cloud AI model details' })).toBeInTheDocument();
     await user.hover(within(aiResponsesGroup).getByRole('button', { name: 'Cloud AI model details' }));
-    expect((await screen.findAllByText('5.4 mini (Default)')).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText('5.6 Luna (Default)')).length).toBeGreaterThan(0);
     expect((await screen.findAllByText('Off (Default)')).length).toBeGreaterThan(0);
     expect(within(aiResponsesGroup).queryByRole('button', { name: 'Sign in with ChatGPT' })).not.toBeInTheDocument();
     expect(within(aiResponsesGroup).getByLabelText('Model')).toBeInTheDocument();
@@ -1221,7 +1221,7 @@ describe('App', () => {
 
     await user.click(within(aiResponsesGroup).getByLabelText('Model'));
     expect(await screen.findByRole('option', { name: 'Claude Sonnet 4.6 (Anthropic API)' })).toBeInTheDocument();
-    expect(screen.queryByRole('option', { name: '5.4 mini (Default)' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: '5.6 Luna (Default)' })).not.toBeInTheDocument();
     await user.keyboard('{Escape}');
 
     await user.click(within(aiResponsesGroup).getByRole('button', { name: 'Remove' }));
@@ -1239,7 +1239,7 @@ describe('App', () => {
       onSetAiProvider: (provider) => provider === 'local' ? testLocalLlmStatus() : undefined,
       piStatus: testPiStatus({
         connected: true,
-        selectedModel: 'openai-codex/gpt-5.4-mini',
+        selectedModel: 'openai-codex/gpt-5.6-luna',
         status: 'ready'
       }),
       portablePreferences: {
@@ -1288,7 +1288,7 @@ describe('App', () => {
     const bridge = installTestBridge({
       piStatus: testPiStatus({
         connected: true,
-        selectedModel: 'openai-codex/gpt-5.4-mini',
+        selectedModel: 'openai-codex/gpt-5.6-luna',
         status: 'ready'
       })
     });
@@ -1677,7 +1677,7 @@ describe('App', () => {
     installTestBridge({
       piStatus: testPiStatus({
         connected: true,
-        selectedModel: 'openai-codex/gpt-5.5',
+        selectedModel: 'openai-codex/gpt-5.6-sol',
         status: 'ready'
       })
     });
@@ -3646,7 +3646,7 @@ describe('App', () => {
     await user.click(screen.getByRole('button', { name: 'Stop Listening' }));
 
     expect(bridge.llmRequests).toEqual([{
-      model: 'openai-codex/gpt-5.4-mini',
+      model: 'openai-codex/gpt-5.6-luna',
       requestId: expect.stringMatching(/^manual-/),
       reasoning: 'off',
       transcript: expect.stringContaining('What is the refund policy?')
@@ -3672,7 +3672,7 @@ describe('App', () => {
     await user.click(screen.getByRole('button', { name: 'Send manual prompt to AI' }));
 
     expect(bridge.llmRequests.at(-1)).toEqual({
-      model: 'openai-codex/gpt-5.4-mini',
+      model: 'openai-codex/gpt-5.6-luna',
       requestId: expect.stringMatching(/^manual-/),
       reasoning: 'off',
       transcript: expect.stringContaining('Summarise the last decision.')
@@ -3989,7 +3989,7 @@ describe('App', () => {
     await user.click(screen.getByRole('button', { name: 'Send full transcript to AI' }));
 
     expect(bridge.llmRequests).toEqual([{
-      model: 'openai-codex/gpt-5.4-mini',
+      model: 'openai-codex/gpt-5.6-luna',
       requestId: expect.stringMatching(/^manual-/),
       reasoning: 'off',
       transcript: expect.stringContaining('Send this transcript later.')
@@ -4002,7 +4002,7 @@ describe('App', () => {
     const bridge = installTestBridge({
       piStatus: testPiStatus({
         connected: true,
-        selectedModel: 'openai-codex/gpt-5.4-mini',
+        selectedModel: 'openai-codex/gpt-5.6-luna',
         status: 'ready'
       })
     });
@@ -4012,10 +4012,10 @@ describe('App', () => {
     await openSettings(user);
     await openSettingsSection(user, 'AI responses');
     await user.click(screen.getByRole('tab', { name: 'Cloud' }));
-    await selectSetting(user, 'Model', '5.5');
+    await selectSetting(user, 'Model', '5.6 Sol');
     await selectSetting(user, 'Reasoning', 'Low');
     await waitFor(() => expect(bridge.portablePreferences).toMatchObject({
-      llmModel: 'openai-codex/gpt-5.5',
+      llmModel: 'openai-codex/gpt-5.6-sol',
       llmReasoning: 'low'
     }));
     await openHome(user);
@@ -4032,7 +4032,7 @@ describe('App', () => {
     await user.click(screen.getByRole('button', { name: 'Stop Listening' }));
 
     expect(bridge.llmRequests).toEqual([{
-      model: 'openai-codex/gpt-5.5',
+      model: 'openai-codex/gpt-5.6-sol',
       requestId: expect.stringMatching(/^manual-/),
       reasoning: 'low',
       transcript: expect.stringContaining('Summarise the deployment status.')
@@ -4067,7 +4067,7 @@ describe('App', () => {
     await user.click(screen.getByRole('button', { name: 'Stop Listening' }));
 
     expect(bridge.llmRequests).toEqual([{
-      model: 'openai-codex/gpt-5.4-mini',
+      model: 'openai-codex/gpt-5.6-luna',
       requestId: expect.stringMatching(/^manual-/),
       reasoning: 'low',
       transcript: expect.stringContaining('Summarise the local model status.')
@@ -4079,7 +4079,7 @@ describe('App', () => {
     const bridge = installTestBridge({
       portablePreferences: {
         generalInstructions: 'Prefer concise answers.',
-        llmModel: 'openai-codex/gpt-5.5',
+        llmModel: 'openai-codex/gpt-5.6-sol',
         llmReasoning: 'low',
         selectedAiProvider: 'cloud'
       }
@@ -4087,7 +4087,7 @@ describe('App', () => {
 
     render(<App />);
 
-    await waitFor(() => expect(bridge.portablePreferences.llmModel).toBe('openai-codex/gpt-5.5'));
+    await waitFor(() => expect(bridge.portablePreferences.llmModel).toBe('openai-codex/gpt-5.6-sol'));
     await user.click(await screen.findByRole('button', { name: 'Start Listening' }));
 
     act(() => {
@@ -4101,7 +4101,7 @@ describe('App', () => {
     await user.click(screen.getByRole('button', { name: 'Stop Listening' }));
 
     expect(bridge.llmRequests.at(-1)).toEqual({
-      model: 'openai-codex/gpt-5.5',
+      model: 'openai-codex/gpt-5.6-sol',
       requestId: expect.stringMatching(/^manual-/),
       reasoning: 'low',
       transcript: expect.stringContaining('General instructions:\nPrefer concise answers.')
@@ -4113,7 +4113,7 @@ describe('App', () => {
     const bridge = installTestBridge({
       piStatus: testPiStatus({
         connected: true,
-        selectedModel: 'openai-codex/gpt-5.4-mini',
+        selectedModel: 'openai-codex/gpt-5.6-luna',
         status: 'ready'
       }),
       promptTemplateState: testPromptTemplateState({
@@ -4137,7 +4137,7 @@ describe('App', () => {
     expect(screen.queryByText('Restores window size and position, floating button position, model and listening sources, and starter prompt templates.')).not.toBeInTheDocument();
     await openSettingsSection(user, 'AI responses');
     await user.click(screen.getByRole('tab', { name: 'Cloud' }));
-    await selectSetting(user, 'Model', '5.5');
+    await selectSetting(user, 'Model', '5.6 Sol');
     await selectSetting(user, 'Reasoning', 'Low');
     await openSettingsSection(user, 'General');
 
@@ -4179,7 +4179,7 @@ describe('App', () => {
 
     expect(bridge.starts.at(-1)).toEqual({ sources: ['system'] });
     expect(bridge.llmRequests.at(-1)).toEqual({
-      model: 'openai-codex/gpt-5.4-mini',
+      model: 'openai-codex/gpt-5.6-luna',
       requestId: expect.stringMatching(/^manual-/),
       reasoning: 'off',
       transcript: expect.stringContaining('Use the defaults.')

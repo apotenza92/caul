@@ -1,20 +1,20 @@
 {
   "provider": "openai-codex",
-  "defaultModel": "openai-codex/gpt-5.4-mini",
+  "defaultModel": "openai-codex/gpt-5.6-luna",
   "defaultReasoning": "off",
   "defaultLocalReasoning": "off",
   "models": [
     {
-      "label": "5.4 mini (Default)",
-      "value": "openai-codex/gpt-5.4-mini"
+      "label": "5.6 Luna (Default)",
+      "value": "openai-codex/gpt-5.6-luna"
     },
     {
-      "label": "5.4",
-      "value": "openai-codex/gpt-5.4"
+      "label": "5.6 Terra",
+      "value": "openai-codex/gpt-5.6-terra"
     },
     {
-      "label": "5.5",
-      "value": "openai-codex/gpt-5.5"
+      "label": "5.6 Sol",
+      "value": "openai-codex/gpt-5.6-sol"
     },
     {
       "label": "GPT-5.4 mini (OpenAI API)",

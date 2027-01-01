@@ -301,8 +301,15 @@ function isCloudLlmModel(value) {
   return typeof value === 'string' && portableLlmModels.has(value.trim());
 }
 
+const retiredCodexModels = new Map([
+  ['openai-codex/gpt-5.4-mini', 'openai-codex/gpt-5.6-luna'],
+  ['openai-codex/gpt-5.4', 'openai-codex/gpt-5.6-terra'],
+  ['openai-codex/gpt-5.5', 'openai-codex/gpt-5.6-sol']
+]);
+
 function normaliseCloudLlmModel(value, fallback = defaultPiChatGptModel) {
-  const model = typeof value === 'string' ? value.trim() : '';
+  const requested = typeof value === 'string' ? value.trim() : '';
+  const model = retiredCodexModels.get(requested) ?? requested;
 
   return isCloudLlmModel(model) ? model : fallback;
 }
@@ -1396,8 +1403,9 @@ function normalisePortableSettings(value) {
     settings.selectedLocalAiModel = value.selectedLocalAiModel.trim();
   }
 
-  if (portableLlmModels.has(value.llmModel)) {
-    settings.llmModel = value.llmModel;
+  const llmModel = normaliseCloudLlmModel(value.llmModel, '');
+  if (llmModel) {
+    settings.llmModel = llmModel;
   }
 
   if (portableLlmReasoningLevels.has(value.llmReasoning)) {

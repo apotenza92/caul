@@ -114,7 +114,7 @@ if (JSON.stringify(config.aliases) !== JSON.stringify(expectedAliases) || Object
 
 const packageJson = readJson('package.json');
 if (packageJson.packageManager !== 'npm@11.13.0') fail('packageManager must remain pinned to npm@11.13.0.');
-if (packageJson.devDependencies?.shadcn !== '4.16.1') fail('shadcn must remain pinned exactly to 4.16.1.');
+if (packageJson.devDependencies?.shadcn !== '4.24.1') fail('shadcn must remain pinned exactly to 4.24.1.');
 if (packageJson.devDependencies?.['@base-ui/react'] !== '1.6.0') fail('@base-ui/react must remain pinned exactly to 1.6.0.');
 for (const section of ['dependencies', 'devDependencies', 'peerDependencies']) {
   for (const dependency of Object.keys(packageJson[section] ?? {})) {
