@@ -2,6 +2,13 @@
 
 All notable Caul changes are recorded here.
 
+## [0.1.76]
+
+- Keep earlier journal entries when Caul restarts.
+- Wait for cancelled model downloads to close before retrying.
+- Reuse timestamp formatting when displaying transcripts.
+- Update desktop dependencies to address security advisories.
+
 ## [0.1.75]
 
 - Update Electron, PDF.js, the bundled Pi runtime to 0.84.1, and their transitive runtimes to patched releases after new security advisories.
