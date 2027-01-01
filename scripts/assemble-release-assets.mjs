@@ -52,6 +52,12 @@ export function expectedReleaseAssetNames(channel) {
   ].sort();
 }
 
+// Assembly produces the packages first. Publication then seals the cask
+// bundle alongside them and adds its digest to the checksum manifest.
+export function expectedPublicReleaseAssetNames(channel) {
+  return [...expectedReleaseAssetNames(channel), 'homebrew-publication.tar.gz', 'SHA256SUMS'].sort();
+}
+
 export function assembleReleaseAssets({ inputDirectory, outputDirectory, channel }) {
   const sources = new Map();
   for (const artifact of readdirSync(inputDirectory, { withFileTypes: true })) {

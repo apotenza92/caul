@@ -1427,8 +1427,8 @@ jobs:
           )
           node --input-type=module <<'NODE'
           import { readdirSync } from 'node:fs';
-          import { expectedReleaseAssetNames } from './scripts/assemble-release-assets.mjs';
-          const expected = [...expectedReleaseAssetNames(process.env.CAUL_RELEASE_CHANNEL), 'SHA256SUMS'].sort();
+          import { expectedPublicReleaseAssetNames } from './scripts/assemble-release-assets.mjs';
+          const expected = expectedPublicReleaseAssetNames(process.env.CAUL_RELEASE_CHANNEL);
           const actual = readdirSync('public-release').sort();
           if (JSON.stringify(actual) !== JSON.stringify(expected)) {
             throw new Error(`Public release asset mismatch.\nExpected: ${expected.join(', ')}\nActual: ${actual.join(', ')}`);

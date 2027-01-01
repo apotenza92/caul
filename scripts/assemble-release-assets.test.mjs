@@ -2,7 +2,7 @@ import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { assembleReleaseAssets, expectedReleaseAssetNames } from './assemble-release-assets.mjs';
+import { assembleReleaseAssets, expectedPublicReleaseAssetNames, expectedReleaseAssetNames } from './assemble-release-assets.mjs';
 
 describe('release asset assembly', () => {
   it('rejects basename collisions before publication', () => {
@@ -17,6 +17,14 @@ describe('release asset assembly', () => {
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
+  });
+
+  it.each(['stable', 'beta'])('requires the sealed Homebrew bundle for public %s releases', (channel) => {
+    const packages = expectedReleaseAssetNames(channel);
+    const published = expectedPublicReleaseAssetNames(channel);
+    expect(packages).not.toContain('homebrew-publication.tar.gz');
+    expect(published).toEqual([...packages, 'SHA256SUMS', 'homebrew-publication.tar.gz'].sort());
+    expect(new Set(published).size).toBe(published.length);
   });
 
   it('defines a complete stable superset of beta assets', () => {

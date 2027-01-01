@@ -362,6 +362,7 @@ describe('macOS release contract', () => {
     const workflow = loadWorkflow('release.yml');
     expect(release).toContain('prepare-homebrew-publication:');
     expect(release).toContain('prepare-homebrew-beta-publication:');
+    expect(release).toContain('const expected = expectedPublicReleaseAssetNames(process.env.CAUL_RELEASE_CHANNEL)');
     expect(release).toContain('homebrew-publication.tar.gz');
     expect(release).not.toContain('HOMEBREW_TAP_TOKEN');
     expect(release).not.toContain('HOMEBREW_TAP_DEPLOY_KEY');

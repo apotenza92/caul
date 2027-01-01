@@ -2,6 +2,10 @@
 
 All notable Caul changes are recorded here.
 
+## [0.1.81]
+
+- Include the signed Homebrew bundle in the public release checks so cask updates can reach stable and beta users.
+
 ## [0.1.80]
 
 - Update Electron, Pi and the updater dependencies to address security advisories.
