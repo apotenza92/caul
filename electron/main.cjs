@@ -6809,6 +6809,7 @@ function runPackagedLaunchSmokeIfRequested(window, surface) {
       }
 
       if (packagedUpdaterSmoke) {
+        summary.updates = await getPackagedUpdaterSmokeResult();
         summary.ok = summary.ok && summary.updates?.ok === true;
       }
 
@@ -6839,6 +6840,39 @@ function runPackagedLaunchSmokeIfRequested(window, surface) {
   }
 }
 
+// The onboarding and handle renderers have no updater IPC authority.
+// Exercise the real settings bridge only after the app window opens.
+async function getPackagedUpdaterSmokeResult() {
+  const window = privateOverlayWindow;
+  if (!window || window.isDestroyed()) return { ok: false, error: 'App window unavailable' };
+  return window.webContents.executeJavaScript(`
+    (async () => {
+      const bridge = window.caul?.settings?.updates;
+      const updates = {
+        ok: false,
+        statusAvailable: Boolean(bridge?.status),
+        initial: null,
+        afterDaily: null,
+        afterWeekly: null,
+        manualCheck: null
+      };
+
+      if (bridge?.status && bridge?.setFrequency && bridge?.checkNow) {
+        updates.initial = await bridge.status();
+        updates.afterDaily = await bridge.setFrequency('daily');
+        updates.afterWeekly = await bridge.setFrequency('weekly');
+        updates.manualCheck = await bridge.checkNow();
+        updates.ok = updates.initial?.frequency === 'weekly'
+          && updates.afterDaily?.frequency === 'daily'
+          && updates.afterWeekly?.frequency === 'weekly'
+          && updates.manualCheck?.frequency === 'weekly'
+          && updates.manualCheck?.lastResult?.status === 'disabled';
+      }
+      return updates;
+    })()
+  `);
+}
+
 function getPackagedLaunchSmokeRendererResult(window) {
   return window.webContents.executeJavaScript(`
     (async () => {
@@ -6847,7 +6881,6 @@ function getPackagedLaunchSmokeRendererResult(window) {
       let homeLayout = null;
       let handle = null;
       let completion = null;
-      let updates = null;
 
       while (Date.now() <= waitUntil) {
         const bodyText = (document.body?.textContent ?? '').trim();
@@ -6875,33 +6908,8 @@ function getPackagedLaunchSmokeRendererResult(window) {
       }
 
       const runtime = await window.caul.getRuntimeContext();
-      if (${JSON.stringify(packagedUpdaterSmoke)}) {
-        const bridge = window.caul?.settings?.updates;
-        updates = {
-          ok: false,
-          statusAvailable: Boolean(bridge?.status),
-          initial: null,
-          afterDaily: null,
-          afterWeekly: null,
-          manualCheck: null
-        };
-
-        if (bridge?.status && bridge?.setFrequency && bridge?.checkNow) {
-          updates.initial = await bridge.status();
-          updates.afterDaily = await bridge.setFrequency('daily');
-          updates.afterWeekly = await bridge.setFrequency('weekly');
-          updates.manualCheck = await bridge.checkNow();
-          updates.ok = updates.initial?.frequency === 'weekly'
-            && updates.afterDaily?.frequency === 'daily'
-            && updates.afterWeekly?.frequency === 'weekly'
-            && updates.manualCheck?.frequency === 'weekly'
-            && updates.manualCheck?.lastResult?.status === 'disabled';
-        }
-      }
-
       return {
         runtime,
-        updates,
         completion,
         hasHandle: Boolean(handle),
         hasOnboarding: Boolean(onboarding),
@@ -7042,9 +7050,10 @@ function startPackagedLaunchSmokeFallback() {
   }
 
   setTimeout(async () => {
-    if (packagedLaunchSmokeCompleted) {
+    if (packagedLaunchSmokeCompleted || packagedLaunchSmokeStarted) {
       return;
     }
+    packagedLaunchSmokeStarted = true;
 
     const windows = BrowserWindow.getAllWindows().filter((window) => !window.isDestroyed());
     const rendererResults = [];
@@ -7133,7 +7142,8 @@ function startPackagedLaunchSmokeFallback() {
     }
 
     if (packagedUpdaterSmoke) {
-      summary.ok = summary.ok && rendererResults.some((result) => result.updates?.ok === true);
+      summary.updates = await getPackagedUpdaterSmokeResult();
+      summary.ok = summary.ok && summary.updates?.ok === true;
     }
 
     console.log(`caul-packaged-launch-smoke ${JSON.stringify(summary)}`);

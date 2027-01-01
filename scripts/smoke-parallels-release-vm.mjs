@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import sharp from 'sharp';
+import { normaliseWords, scoreTranscript } from './vm/transcription.mjs';
 import {
   evaluateAudioIsolationGate,
   parseSmokeSummaryByType
@@ -2031,26 +2032,6 @@ function parseParakeetDirectBench(text) {
   }
 
   return null;
-}
-
-function scoreTranscript(expected, actual) {
-  const actualWords = new Set(normaliseWords(actual));
-  const expectedWords = [...new Set(normaliseWords(expected).filter((word) => word.length > 3))];
-
-  if (expectedWords.length === 0) {
-    return 0;
-  }
-
-  const hits = expectedWords.filter((word) => actualWords.has(word)).length;
-  return hits / expectedWords.length;
-}
-
-function normaliseWords(text) {
-  return String(text ?? '')
-    .toLowerCase()
-    .replace(/[^a-z0-9'\s]/g, ' ')
-    .split(/\s+/)
-    .filter(Boolean);
 }
 
 function shellQuote(value) {

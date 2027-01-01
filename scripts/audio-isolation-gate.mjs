@@ -26,7 +26,7 @@ export function evaluateAudioIsolationGate({
   microphoneLeakAbsoluteThreshold = defaultMicrophoneLeakAbsoluteThreshold,
   microphoneLeakRatioThreshold = defaultMicrophoneLeakRatioThreshold
 }) {
-  const outputDetected = meetsMinimumSystemCaptureGate(systemDuringOutput);
+  const outputDetected = hasAudioSignal(systemDuringOutput);
   const microphoneCaptureStarted = microphoneDuringOutput?.capture_started === true
     && Number(microphoneDuringOutput.audio_frames ?? 0) > 0
     && Number(microphoneDuringOutput.level_events ?? 0) > 0;
@@ -56,7 +56,7 @@ export function evaluateAudioIsolationGate({
   };
 }
 
-export function meetsMinimumSystemCaptureGate(summary) {
+export function hasAudioSignal(summary) {
   return summary?.capture_started === true
     && Number(summary.audio_frames ?? 0) > 0
     && Number(summary.level_events ?? 0) > 0

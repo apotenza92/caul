@@ -5,8 +5,10 @@ import path from 'node:path';
 import { promisify } from 'node:util';
 import {
   evaluateAudioIsolationGate,
+  hasAudioSignal,
   parseSmokeSummaryByType
 } from './audio-isolation-gate.mjs';
+import { scoreTranscript } from './vm/transcription.mjs';
 import { resolveVmProfile } from './vm/profiles.mjs';
 
 const execFileAsync = promisify(execFile);
@@ -24,6 +26,16 @@ const summaryPath = path.join(summaryDir, 'macos.json');
 const keepVmE2eBuilds = process.env.CAUL_VM_E2E_KEEP_BUILDS === '1';
 
 async function runPrlctl(args, options = {}) {
+  const result = await runPrlctlOnce(args, options);
+  // Parallels occasionally rejects a guest job before it emits any guest output.
+  // Never retry an app failure, timeout, or a command with partial output.
+  if (!result.ok && /^PrlJob_Get(?:RetCode|Result): Invalid argument\. An invalid argument was passed\.$/.test(result.text)) {
+    return runPrlctlOnce(args, options);
+  }
+  return result;
+}
+
+async function runPrlctlOnce(args, options) {
   if (typeof options.input === 'string') {
     return runPrlctlWithInput(args, options);
   }
@@ -95,6 +107,18 @@ async function runGuestScript(script, options = {}) {
     ...options,
     input: script
   });
+}
+
+// Parallels --current-user can still run in the System bootstrap session.
+// Enter the console GUI session for ScreenCaptureKit, then drop to the console user.
+function runAudioScript(script) {
+  const input = [
+    'set -eu',
+    'uid=$(stat -f %u /dev/console)',
+    '[[ "$uid" -gt 0 ]] || exit 1',
+    `exec /bin/launchctl asuser "$uid" /usr/bin/sudo -H -u "#$uid" /bin/zsh -c ${shellQuote(script)}`
+  ].join('\n');
+  return runPrlctl(['exec', vmName, '/bin/zsh', '-s'], { input, timeout: 45_000 });
 }
 
 function extractValue(text, label) {
@@ -209,25 +233,22 @@ if (!packageCheck.ok) {
   });
 }
 
-const systemAudioSmoke = await runPrlctl([
-  'exec',
-  vmName,
-  backendPath,
-  '--stream-system-audio',
-  '--duration',
-  '3',
-  '--smoke-summary'
-], { timeout: 45_000 });
-const microphoneSmoke = await runPrlctl([
-  'exec',
-  vmName,
-  backendPath,
-  '--stream-microphone',
-  '--duration',
-  '3',
-  '--smoke-summary'
-], { timeout: 45_000 });
+const microphoneSmoke = await runAudioScript(
+  `${shellQuote(backendPath)} --stream-microphone --duration 3 --smoke-summary`
+);
+const microphoneSignal = parseSmokeSummaryByType(microphoneSmoke.text, 'microphone_smoke');
 const audioIsolationSummary = await runMacosAudioIsolationSmoke();
+const localSmoke = await runGuestScript([
+  'set -eu',
+  'fixture=$(mktemp -d)',
+  `trap 'rm -rf "$fixture"' EXIT`,
+  `say -o "$fixture/speech.aiff" ${shellQuote(transcriptionExpectedPhrase)}`,
+  'afconvert -f WAVE -d LEI16@16000 -c 1 "$fixture/speech.aiff" "$fixture/speech.wav"',
+  `CAUL_PARAKEET_MODEL_DIR=${shellQuote(modelPath)} ${shellQuote(backendPath)} --transcribe-parakeet-wav "$fixture/speech.wav"`
+].join('\n'), { timeout: 90_000 });
+const localResult = parseSmokeSummaryByType(localSmoke.text, 'parakeet_direct_bench');
+const wordOverlap = scoreTranscript(transcriptionExpectedPhrase, localResult?.transcript);
+const localOk = localSmoke.ok && wordOverlap >= 0.5;
 const rendererLlmSmoke = await runGuestScript([
   `rm -rf ${shellQuote(userDataDir)}`,
   seedMacosUserDataScript(userDataDir, 'cloud'),
@@ -244,13 +265,14 @@ const launchSmoke = await runGuestScript([
   `rm -rf ${shellQuote(userDataDir)}`,
   `CAUL_PACKAGED_LAUNCH_SMOKE_MS=250 CAUL_PACKAGED_LAUNCH_SMOKE_REQUIRE_ONBOARDING=1 CAUL_PACKAGED_PRIVACY_SMOKE=1 CAUL_PACKAGED_ONBOARDING_COMPLETION_SMOKE=1 CAUL_PACKAGED_ONBOARDING_SMOKE_ASSUME_PERMISSIONS=1 CAUL_PACKAGED_UPDATER_SMOKE=1 CAUL_DISABLE_MODEL_AUTO_DOWNLOAD=1 CAUL_DISABLE_UPDATE_CHECKS=1 CAUL_USER_DATA_DIR=${shellQuote(userDataDir)} CAUL_SMOKE_OUTPUT_FILE=${shellQuote(smokeOutputFile)} ${shellQuote(`${packagePath}/Contents/MacOS/Caul`)}`,
   `cat ${shellQuote(smokeOutputFile)} 2>/dev/null || true`
-].join('\n'), { timeout: 45_000, maxBuffer: 10 * 1024 * 1024 });
+].join('\n'), { timeout: 90_000, maxBuffer: 10 * 1024 * 1024 });
 
 const launchSummary = parsePrefixedJson(launchSmoke.text, 'caul-packaged-launch-smoke');
 const llmSummary = parsePrefixedJson(rendererLlmSmoke.text, 'caul-renderer-llm-smoke');
 const transcriptionSummary = parsePrefixedJson(rendererTranscriptionSmoke.text, 'caul-renderer-transcription-smoke');
-const systemAudioOk = systemAudioSmoke.ok && /"type":"system_audio_smoke"/.test(systemAudioSmoke.text);
-const microphoneOk = microphoneSmoke.ok && /"type":"microphone_smoke"/.test(microphoneSmoke.text);
+// System capture needs a known stimulus. Check microphone input separately from leakage.
+const systemAudioOk = audioIsolationSummary.gate.outputDetected;
+const microphoneOk = microphoneSmoke.ok && hasAudioSignal(microphoneSignal);
 const audioIsolationOk = audioIsolationSummary.ok;
 const aiOk = rendererLlmSmoke.ok && (
   Boolean(llmSummary?.ok)
@@ -269,7 +291,7 @@ const transcriptionCompletedText = Array.isArray(transcriptionSummary?.completed
   ? transcriptionSummary.completed.join('\n')
   : '';
 const transcriptionKnownTextDetected = transcriptionCompletedText.includes(transcriptionExpectedPhrase);
-const transcriptionOk = rendererTranscriptionSmoke.ok
+const transcriptionOk = localOk && rendererTranscriptionSmoke.ok
   && Boolean(transcriptionSummary?.detected)
   && transcriptionSummary?.guiClickMode === true
   && Array.isArray(transcriptionSummary?.guiClicks)
@@ -310,8 +332,11 @@ const summary = {
   },
   launch: launchSummary,
   audioIsolation: audioIsolationSummary,
+  microphoneSignal,
   transcription: {
     ok: transcriptionOk,
+    localOk,
+    wordOverlap,
     rendererProcessOk: rendererTranscriptionSmoke.ok,
     detected: Boolean(transcriptionSummary?.detected),
     guiClickMode: transcriptionSummary?.guiClickMode === true,
@@ -437,14 +462,15 @@ function getMacosProvisioningIssues({
 }
 
 async function runMacosAudioIsolationSmoke() {
-  const systemProbe = await runGuestScript([
+  const systemProbe = await runAudioScript([
     macosToneStimulusScript('/tmp/caul-audio-isolation-output.log'),
-    `${shellQuote(backendPath)} --stream-system-audio --duration 3 --smoke-summary`
-  ].join('\n'), { timeout: 45_000, maxBuffer: 10 * 1024 * 1024 });
-  const microphoneProbe = await runGuestScript([
+    `CAUL_AUDIO_HELPER_PATH=${shellQuote(path.posix.join(path.posix.dirname(backendPath), 'CaulAudioHelper'))} `
+      + `${shellQuote(backendPath)} --stream-system-audio --duration 3 --smoke-summary`
+  ].join('\n'));
+  const microphoneProbe = await runAudioScript([
     macosToneStimulusScript('/tmp/caul-audio-isolation-mic.log'),
     `${shellQuote(backendPath)} --stream-microphone --duration 3 --smoke-summary`
-  ].join('\n'), { timeout: 45_000, maxBuffer: 10 * 1024 * 1024 });
+  ].join('\n'));
   const systemDuringOutput = systemProbe.ok
     ? parseSmokeSummaryByType(systemProbe.text, 'system_audio_smoke')
     : null;
@@ -455,10 +481,6 @@ async function runMacosAudioIsolationSmoke() {
     microphoneDuringOutput,
     systemDuringOutput
   });
-  const outputUnavailableButMicSilent = !gate.outputDetected
-    && gate.microphoneCaptureStarted
-    && Number(gate.microphoneMaxLevel ?? 0) <= 0.000001;
-
   return {
     details: [
       `systemDuringOutput=${JSON.stringify(systemDuringOutput)}`,
@@ -469,8 +491,7 @@ async function runMacosAudioIsolationSmoke() {
     ].join('\n'),
     gate,
     microphoneDuringOutput,
-    ok: systemProbe.ok && microphoneProbe.ok && (gate.ok || outputUnavailableButMicSilent),
-    outputUnavailableButMicSilent,
+    ok: systemProbe.ok && microphoneProbe.ok && gate.ok,
     systemDuringOutput
   };
 }
@@ -478,7 +499,9 @@ async function runMacosAudioIsolationSmoke() {
 function macosToneStimulusScript(logPath) {
   return [
     `python3 -c ${shellQuote(macosToneFixturePython())}`,
-    `(afplay /tmp/caul-audio-isolation.wav >${shellQuote(logPath)} 2>&1 &)`
+    `afplay /tmp/caul-audio-isolation.wav >${shellQuote(logPath)} 2>&1 &`,
+    'player=$!',
+    `trap 'kill "$player" 2>/dev/null || true' EXIT`
   ].join('\n');
 }
 

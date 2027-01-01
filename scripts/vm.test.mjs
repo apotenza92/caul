@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
+import { scoreTranscript } from './vm/transcription.mjs';
 import {
   getVmProfile,
   resolveVmProfile
@@ -207,5 +208,14 @@ describe('VM cleanup helpers', () => {
   it('refuses shared source paths', () => {
     expect(() => assertDisposableVmPath('/media/psf/caul/release/caul-arm64.deb', 'linux')).toThrow(/shared source/i);
     expect(() => assertDisposableVmPath('\\\\Mac\\Home\\code\\caul\\release\\Caul-windows-arm64-setup.exe', 'win')).toThrow(/shared source/i);
+  });
+});
+
+describe('packaged model transcription', () => {
+  it('allows a homophone but rejects missing or unrelated output', () => {
+    const phrase = 'Caul release transcription smoke.';
+    expect(scoreTranscript(phrase, 'Call release transcription smoke.')).toBe(0.75);
+    expect(scoreTranscript(phrase, undefined)).toBe(0);
+    expect(scoreTranscript(phrase, 'other speech')).toBe(0);
   });
 });
