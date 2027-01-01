@@ -6746,6 +6746,13 @@ async function completePackagedOnboardingByGui(window) {
   };
 }
 
+function finishPackagedLaunchSmoke() {
+  // app.exit skips before-quit. Mark shutdown before closing onboarding
+  // so its closed handler cannot create a new floating handle.
+  prepareAppShutdown();
+  app.exit(app.exitCode || process.exitCode || 0);
+}
+
 function runPackagedLaunchSmokeIfRequested(window, surface) {
   if (packagedLaunchSmokeMs <= 0 || packagedLaunchSmokeStarted || packagedLaunchSmokeCompleted || window.isDestroyed()) {
     return;
@@ -6833,9 +6840,7 @@ function runPackagedLaunchSmokeIfRequested(window, surface) {
       app.exitCode = 1;
       process.exitCode = 1;
     } finally {
-      setTimeout(() => {
-        app.exit(app.exitCode || process.exitCode || 0);
-      }, packagedLaunchSmokeMs);
+      setTimeout(finishPackagedLaunchSmoke, packagedLaunchSmokeMs);
     }
   };
 
@@ -7154,7 +7159,7 @@ function startPackagedLaunchSmokeFallback() {
       summary.ok = summary.ok && summary.updates?.ok === true;
     }
 
-    console.log(`caul-packaged-launch-smoke ${JSON.stringify(summary)}`);
+    emitSmokeLine(`caul-packaged-launch-smoke ${JSON.stringify(summary)}`);
     packagedLaunchSmokeCompleted = true;
 
     if (!summary.ok || !summary.isPackaged) {
@@ -7162,9 +7167,7 @@ function startPackagedLaunchSmokeFallback() {
       process.exitCode = 1;
     }
 
-    setTimeout(() => {
-      app.exit(app.exitCode || process.exitCode || 0);
-    }, packagedLaunchSmokeMs);
+    setTimeout(finishPackagedLaunchSmoke, packagedLaunchSmokeMs);
   }, packagedLaunchSmokeRequiresOnboarding ? Math.max(8000, packagedLaunchSmokeMs * 8) : Math.max(1000, packagedLaunchSmokeMs * 4));
 }
 

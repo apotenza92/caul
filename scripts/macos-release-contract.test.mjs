@@ -514,6 +514,8 @@ describe('macOS release contract', () => {
     expect(source).not.toContain(
       `gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" --jq '.assets[].name'`
     );
+    expect(source).toContain('$process.WaitForExit(90000)');
+    expect(source).toContain('-not $report.ok -or -not $report.isPackaged');
     expect(source).toContain('Install, launch and uninstall published NSIS packages');
     expect(source).not.toContain('prepare-windows-7za');
     expect(source).not.toContain('USE_SYSTEM_7ZA');
@@ -554,6 +556,7 @@ describe('macOS release contract', () => {
     expect(source).not.toContain('for PLATFORM in darwin win32 linux; do');
     expect(source).toContain('release/updater-audit/*/app.asar');
     expect(source).toContain('stable_assets="$RUNNER_TEMP/caul-stable-linux-${{ matrix.arch }}"');
+    expect(source).toContain('cp --remove-destination -- "$stable_assets"/* release/');
     expect(source).toContain('cmp "$stable_asset" "release/$(basename "$stable_asset")"');
     expect(source).toContain('node scripts/build-linux-deb.mjs ${{ matrix.arch }}');
     expect(source).toContain('../feed-publication/SHA256SUMS');

@@ -73,6 +73,14 @@ describe('update install preparation', () => {
       .toThrow(/cleanup functions/);
   });
 
+  it('prepares shutdown for both packaged launch paths before closing onboarding', () => {
+    const source = readFileSync(require.resolve('./main.cjs'), 'utf8');
+    expect(source.match(/setTimeout\(finishPackagedLaunchSmoke, packagedLaunchSmokeMs\)/g)).toHaveLength(2);
+    const finish = source.slice(source.indexOf('function finishPackagedLaunchSmoke()'),
+      source.indexOf('function runPackagedLaunchSmokeIfRequested'));
+    expect(finish).toMatch(/prepareAppShutdown\(\);\s+app\.exit\(/);
+  });
+
   it('prepares every application runtime before the updater handoff', () => {
     const source = readFileSync(require.resolve('./main.cjs'), 'utf8');
     const prepareInstall = source.indexOf('function prepareForDownloadedUpdateInstall()');

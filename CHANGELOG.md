@@ -2,6 +2,16 @@
 
 All notable Caul changes are recorded here.
 
+## [0.1.79]
+
+- Close the packaged launch test without reopening the floating handle.
+- Restore the verified stable Linux packages after beta testing, even when the AppImage is still in use.
+- Package only the Pi native helper for your operating system and processor.
+- Update Electron, Pi and the updater dependencies to address security advisories.
+- Move Codex selections from GPT-5.4 mini, 5.4 and 5.5 to GPT-5.6 Luna, Terra and Sol respectively.
+- Keep previous journal entries after a restart and wait for cancelled downloads to close before retrying.
+- Protect the floating handle alongside the overlay and verify audio capture after restarting.
+
 ## [0.1.78]
 
 - Package only the Pi native helper for your operating system and processor.

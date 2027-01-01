@@ -325,8 +325,18 @@ jobs:
             $env:CAUL_DISABLE_UPDATE_CHECKS = '1'
             $env:CAUL_PACKAGED_LAUNCH_SMOKE_MS = '250'
             $env:CAUL_USER_DATA_DIR = Join-Path $installRoot 'smoke-user-data'
-            $process = Start-Process -FilePath $executable -Wait -PassThru
+            $env:CAUL_USER_DATA_DIR = "$installRoot-smoke"
+            $env:CAUL_SMOKE_OUTPUT_FILE = "$installRoot-smoke.log"
+            Write-Host "Checking installed $product launch and shutdown"
+            $process = Start-Process -FilePath $executable -PassThru
+            if (-not $process.WaitForExit(90000)) {
+              throw "$product did not exit within 90 seconds after launch"
+            }
             if ($process.ExitCode -ne 0) { throw "$product launch failed: $($process.ExitCode)" }
+            $summary = Get-Content -LiteralPath $env:CAUL_SMOKE_OUTPUT_FILE | Where-Object { $_.StartsWith('caul-packaged-launch-smoke ') } | Select-Object -Last 1
+            if (-not $summary) { throw "$product launch produced no smoke report" }
+            $report = $summary.Substring('caul-packaged-launch-smoke '.Length) | ConvertFrom-Json
+            if (-not $report.ok -or -not $report.isPackaged) { throw "$product launch failed verification" }
             $uninstaller = Resolve-InstalledFile -Root $installRoot -Pattern 'Uninstall*.exe' -Label 'Uninstaller'
             $process = Start-Process -FilePath $uninstaller.FullName -ArgumentList '/S' -Wait -PassThru
             if ($process.ExitCode -ne 0) { throw "$product uninstall failed: $($process.ExitCode)" }
@@ -410,7 +420,8 @@ jobs:
             mkdir -p release/updater-audit/beta
             cp "release/$unpacked/resources/app.asar" release/updater-audit/beta/app.asar
 
-            cp -- "$stable_assets"/* release/
+            # The stable AppImage may still be mapped after its launch test.
+            cp --remove-destination -- "$stable_assets"/* release/
             for stable_asset in "$stable_assets"/*; do
               cmp "$stable_asset" "release/$(basename "$stable_asset")"
             done
@@ -1150,7 +1161,7 @@ jobs:
       release-channel: ${{ needs.prepare.outputs.channel }}
       version: ${{ needs.prepare.outputs.version }}
       # Qualify the TUF 6 and Electron Updater migration on every architecture.
-      scope: ${{ needs.prepare.outputs.version == '0.1.78' && 'full' || 'primary' }}
+      scope: ${{ needs.prepare.outputs.version == '0.1.79' && 'full' || 'primary' }}
 
   publish-release:
     name: Publish GitHub release
