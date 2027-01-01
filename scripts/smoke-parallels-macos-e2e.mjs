@@ -234,8 +234,9 @@ if (!packageCheck.ok) {
   });
 }
 
+console.log('Speak into the host microphone now. The input check lasts 20 seconds.');
 const microphoneSmoke = await runAudioScript(
-  macMicrophoneProbeScript(packagePath)
+  macMicrophoneProbeScript(packagePath, { interactive: true })
 );
 const microphoneSignal = parseSmokeSummaryByType(microphoneSmoke.text, 'microphone_smoke');
 const audioIsolationSummary = await runMacosAudioIsolationSmoke();

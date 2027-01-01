@@ -111,6 +111,9 @@ describe('VM command helpers', () => {
     expect(script).toContain("'/Users/alex/VM Tests/Caul.app'");
     expect(script).toContain('cat "$probeDir/result"');
     expect(script).not.toContain('--stream-microphone');
+    expect(script).not.toContain('CAUL_MICROPHONE_SMOKE_SECONDS');
+    expect(macMicrophoneProbeScript('/Caul.app', { interactive: true }))
+      .toContain('--env CAUL_MICROPHONE_SMOKE_SECONDS=20');
   });
 
   it('parses macOS app bundle versions', () => {
