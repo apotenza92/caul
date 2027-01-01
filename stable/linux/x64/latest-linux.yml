@@ -1,12 +1,12 @@
-version: 0.1.80
+version: 0.1.82
 files:
-  - url: https://github.com/apotenza92/caul/releases/download/v0.1.80/caul-x64.AppImage
-    sha512: 1SY7+sX8up8X/YRDhifS/iXm6j9HJZB1WbI17d3dR/y7x1ktTfrnKgkMkELGqU8l9ohace8FaTBAk3pvZ3Vn1Q==
-    size: 150898194
-    blockMapSize: 158742
-  - url: https://github.com/apotenza92/caul/releases/download/v0.1.80/caul-x64.rpm
-    sha512: eGc4gVUtloDIksnK7vaR3pItgMjlxiGxxB/3c0PhdBXwdg7ExxCqyf+b6Vtr3oGlR/8jNT+5TwW2aUsP+ETlMQ==
-    size: 110148933
-path: https://github.com/apotenza92/caul/releases/download/v0.1.80/caul-x64.AppImage
-sha512: 1SY7+sX8up8X/YRDhifS/iXm6j9HJZB1WbI17d3dR/y7x1ktTfrnKgkMkELGqU8l9ohace8FaTBAk3pvZ3Vn1Q==
-releaseDate: '2027-01-01T09:37:13.364Z'
+  - url: https://github.com/apotenza92/caul/releases/download/v0.1.82/caul-x64.AppImage
+    sha512: NeSjfOKCL/sXfjo/+qnk0OVrDSkOel0bQK2WYlN7b0g+qcIq6W58w2kgXpt5vHAzcTrsKjeSdf5TnW0DnOZYOg==
+    size: 150898220
+    blockMapSize: 158768
+  - url: https://github.com/apotenza92/caul/releases/download/v0.1.82/caul-x64.rpm
+    sha512: MDS3v3D4LvsiBddK8QqD3v5qkBLqXzxcwqxFv74xtqX+9g1UDb6k5kqWKM0pZze9SXQ4WpUjGarFHJ6pZri9bw==
+    size: 110155529
+path: https://github.com/apotenza92/caul/releases/download/v0.1.82/caul-x64.AppImage
+sha512: NeSjfOKCL/sXfjo/+qnk0OVrDSkOel0bQK2WYlN7b0g+qcIq6W58w2kgXpt5vHAzcTrsKjeSdf5TnW0DnOZYOg==
+releaseDate: '2027-01-01T10:56:45.162Z'

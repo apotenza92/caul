@@ -1,8 +1,8 @@
-version: 0.1.80
+version: 0.1.82
 files:
-  - url: https://github.com/apotenza92/caul/releases/download/v0.1.80/Caul-Beta-windows-arm64-setup.exe
-    sha512: kccLpdz6ydD6JtBaTlGOqqs6Oac5HYnjceXgZp/24aQuSaX603r9Zhs2EfqoFQ523BgMww12SCCUFnOOQc0K3A==
-    size: 125925862
-path: https://github.com/apotenza92/caul/releases/download/v0.1.80/Caul-Beta-windows-arm64-setup.exe
-sha512: kccLpdz6ydD6JtBaTlGOqqs6Oac5HYnjceXgZp/24aQuSaX603r9Zhs2EfqoFQ523BgMww12SCCUFnOOQc0K3A==
-releaseDate: '2027-01-01T09:39:16.474Z'
+  - url: https://github.com/apotenza92/caul/releases/download/v0.1.82/Caul-Beta-windows-arm64-setup.exe
+    sha512: UcvcaHCfAWuVIF+M48iUvMlNYs55Hb2OpBTV5rkWc3XvXLMOhs9Sy0Ji6/O2kdYPlYCqYpsG8frD++lGwSmIcA==
+    size: 125927619
+path: https://github.com/apotenza92/caul/releases/download/v0.1.82/Caul-Beta-windows-arm64-setup.exe
+sha512: UcvcaHCfAWuVIF+M48iUvMlNYs55Hb2OpBTV5rkWc3XvXLMOhs9Sy0Ji6/O2kdYPlYCqYpsG8frD++lGwSmIcA==
+releaseDate: '2027-01-01T10:58:33.026Z'
