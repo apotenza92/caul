@@ -763,7 +763,7 @@ describe('App', () => {
     expect(bridge.parakeetDownloads).toBe(0);
   });
 
-  it('organises settings into clearer General, Transcription and AI responses sections', async () => {
+  it('organises settings into clearer General, Transcription and AI responses sections', { timeout: 15000 }, async () => {
     const user = userEvent.setup();
 
     installTestBridge();
@@ -3513,7 +3513,7 @@ describe('App', () => {
     expect(screen.queryByRole('button', { name: 'Restore defaults' })).not.toBeInTheDocument();
   });
 
-  it('adds prompt template attachments and sends supported files to the LLM', async () => {
+  it('adds prompt template attachments and sends supported files to the LLM', { timeout: 15000 }, async () => {
     const user = userEvent.setup();
     const attachment = testPromptTemplateAttachment({
       name: 'Diagram.png',

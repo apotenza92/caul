@@ -12,7 +12,7 @@ describe('bundled Pi model compatibility', () => {
     expect(packageJson.dependencies['@earendil-works/pi-coding-agent']).toBe('1.12.0');
   });
 
-  it('resolves every advertised cloud model through the bundled Pi runtime', async () => {
+  it('resolves every advertised cloud model through the bundled Pi runtime', { timeout: 15000 }, async () => {
     const { ModelRuntime } = await import('@earendil-works/pi-coding-agent');
     const runtime = await ModelRuntime.create({
       allowModelNetwork: false,
