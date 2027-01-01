@@ -1,3 +1,5 @@
+import { statSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { createRequire } from 'node:module';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -73,6 +75,28 @@ describe('packaged dependency boundary', () => {
       'tuf-js'
     ]) {
       expect(packageJson.dependencies?.[packageName]).toEqual(expect.any(String));
+    }
+  });
+});
+
+describe('Pi native package targets', () => {
+  it.each([
+    ['darwin', 'arm64'], ['linux', 'arm64'], ['linux', 'x64'],
+    ['win32', 'arm64'], ['win32', 'x64']
+  ])('excludes every foreign Pi helper for %s %s', (platform, arch) => {
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    const config = loadConfig({ CAUL_PACKAGE_PLATFORM: platform, CAUL_PACKAGE_ARCH: arch });
+    const { getNodeModuleFileMatcher } = require('app-builder-lib/out/fileMatcher');
+    const include = getNodeModuleFileMatcher(process.cwd(), 'release', (value) => value, {}, {
+      config,
+      debugLogger: { isEnabled: false }
+    }).createFilter();
+    for (const os of ['darwin', 'win32', 'linux']) {
+      for (const cpu of ['x64', 'arm64']) {
+        const binary = os === 'linux' ? 'linux-platform-x11.node' : `${os}-platform.node`;
+        const file = resolve(`node_modules/@earendil-works/pi-tui/native/${os}/prebuilds/${os}-${cpu}/${binary}`);
+        expect(include(file, statSync(file))).toBe(os === platform && cpu === arch);
+      }
     }
   });
 });

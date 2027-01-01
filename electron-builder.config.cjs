@@ -19,6 +19,14 @@ const artifactPrefix = isPrivateDevBuild ? 'Caul-Dev-Private' : isDevBuild ? 'Ca
 const devCodeSignIdentity = process.env.CAUL_DEV_CODESIGN_IDENTITY ?? 'Apple Development';
 const packagePlatform = process.env.CAUL_PACKAGE_PLATFORM ?? process.platform;
 const packageArch = process.env.CAUL_PACKAGE_ARCH;
+// Pi ships prebuilt terminal helpers for all six OS/CPU combinations.
+const nativePlatform = ({ mac: 'darwin', win: 'win32', windows: 'win32' })[packagePlatform] ?? packagePlatform;
+const nativeArch = packageArch ?? 'arm64';
+const piNativeExclusions = ['darwin', 'linux', 'win32'].flatMap((os) =>
+  ['arm64', 'x64']
+    .filter((arch) => os !== nativePlatform || arch !== nativeArch)
+    .map((arch) => `!node_modules/@earendil-works/pi-tui/native/${os}/prebuilds/${os}-${arch}/**/*`)
+);
 const winArchitectures = packageArch ? [packageArch] : ['arm64'];
 const linuxArchitectures = packageArch ? [packageArch] : ['arm64'];
 const isWindowsArm64Package = ['win', 'win32'].includes(packagePlatform)
@@ -191,7 +199,8 @@ module.exports = {
     '!node_modules/**/*.d.ts',
     '!node_modules/**/*.d.cts',
     '!node_modules/**/*.d.mts',
-    '!node_modules/**/*.map'
+    '!node_modules/**/*.map',
+    ...piNativeExclusions
   ],
   electronLanguages: ['en', 'en-US', 'en-GB', 'en_US', 'en_GB'],
   extraResources: packagePlatform === 'darwin' || packagePlatform === 'mac'

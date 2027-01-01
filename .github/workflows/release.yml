@@ -1150,7 +1150,7 @@ jobs:
       release-channel: ${{ needs.prepare.outputs.channel }}
       version: ${{ needs.prepare.outputs.version }}
       # Qualify the TUF 6 and Electron Updater migration on every architecture.
-      scope: ${{ needs.prepare.outputs.version == '0.1.77' && 'full' || 'primary' }}
+      scope: ${{ needs.prepare.outputs.version == '0.1.78' && 'full' || 'primary' }}
 
   publish-release:
     name: Publish GitHub release
